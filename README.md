@@ -1,3 +1,97 @@
 # Online Event Book Ticketing System
 
 ### This is Online Book ticketing system Where Admin can host different kind of events such as concert, conference, sports,theatre
+
+## Current implementation
+
+Registration, JWT login, and admin event creation are implemented. Event listing,
+search, updates, deletion, ticket booking, cancellation, and the React frontend
+are still pending.
+
+## Backend setup
+
+Run from the repository root using Python 3.14:
+
+```bash
+python -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+cd backend
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+SQLite is configured in `backend/config/settings.py`. The current settings do not
+require environment variables. The superuser command creates an administrator
+with `is_staff=True` for testing event creation.
+
+## Admin event creation
+
+`POST /api/events/` requires JWT bearer authentication and a user with
+`is_staff=True`. Obtain an access token from `POST /api/auth/login/` using
+`username` and `password`, then send `Authorization: Bearer <access-token>`.
+Public registration is available at `POST /api/auth/register/`.
+
+Example event request (replace the example date with a future date):
+
+```json
+{
+  "event_name": "A Gala Day",
+  "event_venue": "Sri Ganganagar",
+  "event_category": "theatre",
+  "event_date": "2030-01-15T18:00:00+05:30",
+  "event_available_seats": 500,
+  "event_ticket_price": "1000.00"
+}
+```
+
+Categories are `concert`, `conference`, `sports`, and `theatre`. The event date
+must be in the future. Ticket prices use a decimal field with two decimal places;
+available seats are nonnegative whole numbers. A successful request returns 201
+with the saved event, its ID, and a generated unique `EVT-` code. `id` and
+`event_code` are read-only fields. Invalid requests return 400 with field errors
+and do not create an event. Non-admin users receive 403; unauthenticated users
+receive 401 under the current JWT authentication settings.
+
+The implemented route currently includes a trailing slash. Aligning it with the
+slash-free path in the working assessment plan remains a follow-up.
+
+## Verification
+
+Run from `backend`:
+
+```bash
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python -m pytest -v
+python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitxml=../reports/pytest-booking.xml
+```
+
+For this booking change, a separate copy of the exact staged source passed all
+8 tests, Django system checks, and the migration consistency check. The JUnit
+result is [reports/pytest-booking.xml](reports/pytest-booking.xml). Coverage was
+97% across the measured accounts and booking files, including tests and migrations;
+this does not establish complete behavior coverage. The two event tests verify
+successful admin creation and rejection of an empty payload without saving an
+event. Permission denial, past dates, duplicate event codes, and further validation
+need dedicated tests.
+
+The developer workspace also passed 12 tests, including four additional login
+cases that are outside this booking commit. Existing registration parameter tests
+still need review: their payload assignments do not isolate each intended field.
+
+## My AI Usage
+
+Codex explained test isolation, event codes and categories, Django URL composition,
+DRF ModelSerializer behavior, and response headers versus response bodies. Codex
+also corrected the event URL configuration, reviewed this booking change, added
+an invalid-payload regression test, fixed `serializer.error` to `serializer.errors`,
+and ran tests and migration checks while preparing the Git commits and push.
+The regression test was run and failed with AttributeError before the one-word
+fix was applied; that RED commit is followed by the GREEN fix.
+
+Existing commit `f0351ff` records ChatGPT assistance with pytest parametrization
+and database assertions. Full session exports are pending as recorded in
+[prompts/INDEX.md](prompts/INDEX.md). This index does not replace complete histories.
+The developer reflection on AI usage is pending their own input.
