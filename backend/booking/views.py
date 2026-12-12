@@ -37,6 +37,11 @@ class EventView(APIView):
 class EventDetailView(APIView):
     permission_classes = [IsAdminUser]
 
+    def delete(self, request, pk):
+        event = get_object_or_404(Event, pk=pk)
+        event.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     def put(self, request, pk):
         event = get_object_or_404(Event, pk=pk)
         serializer = EventSerializer(

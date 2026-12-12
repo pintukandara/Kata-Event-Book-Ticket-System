@@ -4,9 +4,9 @@
 
 ## Current implementation
 
-Registration, JWT login, admin event creation/update, upcoming-event listing,
-and event search are implemented. Event deletion, ticket booking, cancellation,
-and the React frontend are still pending.
+Registration, JWT login, admin event creation/update/deletion, upcoming-event
+listing, and event search are implemented. Ticket booking, cancellation, adding
+seats, and the React frontend are still pending.
 
 ## Backend setup
 
@@ -108,7 +108,7 @@ python -m pytest -v
 python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitxml=../reports/pytest-booking.xml
 ```
 
-All 70 backend tests pass. Django system checks and migration consistency
+All 76 backend tests pass. Django system checks and migration consistency
 checks pass. The verified JUnit report is
 [reports/pytest-booking.xml](reports/pytest-booking.xml). Statement coverage is
 99% across the measured accounts and booking files, including tests and migrations;
@@ -150,7 +150,34 @@ and unsupported methods. The historical missing-route RED result is preserved
 in [reports/pytest-update-events-red.xml](reports/pytest-update-events-red.xml).
 The current GREEN result is in the full-suite report above.
 
+## Admin event deletion
+
+`DELETE /api/events/<id>` requires an authenticated admin (`is_staff=True`). It
+permanently deletes only the requested event and returns `204` with an empty body.
+Other event records retain their saved values. Normal authenticated users receive
+`403`; anonymous users receive `401`, without changing any events. A missing event
+or a second deletion of the same ID returns `404`. DELETE on `/api/events/` is not
+supported and returns `405` for an authenticated admin.
+
+Six tests verify successful deletion, the empty response, preservation of other
+events, permission denial, missing/repeated deletion, and rejection of collection
+deletion. Before implementation, three cases failed with 405 and the existing
+permission/collection-method cases passed. All six now pass.
+
+Agreed policy for the upcoming Booking model: events may be permanently deleted
+even when booked, but booking history must remain visible and show that the event
+was deleted. There is no Booking model yet. Its relationship and retained event
+details must implement this policy when bookings are added; current tests verify
+only the existing event records and do not claim to verify future booking history.
+
 ## My AI Usage
+
+Codex implemented admin event deletion after writing and running six tests,
+recorded genuine RED and GREEN steps, verified all 76 backend tests and Django
+checks, and updated the API documentation and test report. Codex asked the
+developer to decide deletion behavior for booked events and their booking history,
+and recorded the explicit decisions above without implementing a speculative
+Booking model.
 
 The developer implemented the event PUT handler. Codex reviewed it, strengthened
 the saved-field assertions, and added permission, invalid-input, not-found, and
