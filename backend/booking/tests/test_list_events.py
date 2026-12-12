@@ -1,13 +1,11 @@
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
-
 import pytest
 from django.contrib.auth.models import User
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
-
 from booking.models import Event
 
 
