@@ -69,15 +69,18 @@ python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitx
 ```
 
 For this booking change, a separate copy of the exact staged source passed all
-8 tests, Django system checks, and the migration consistency check. The JUnit
-result is [reports/pytest-booking.xml](reports/pytest-booking.xml). Coverage was
-97% across the measured accounts and booking files, including tests and migrations;
-this does not establish complete behavior coverage. The two event tests verify
-successful admin creation and rejection of an empty payload without saving an
-event. Permission denial, past dates, duplicate event codes, and further validation
-need dedicated tests.
+10 tests. Django system checks and migration consistency checks passed during
+the event implementation review. The JUnit result is
+[reports/pytest-booking.xml](reports/pytest-booking.xml). Coverage was 98% across
+the measured accounts and booking files, including tests and migrations; this
+does not establish complete behavior coverage. The four event tests verify
+successful admin creation, rejection of an empty payload, normal-user denial
+(403), and anonymous-user denial (401). Rejected requests do not save an event.
+Each test creates its own APIClient to prevent authentication state carrying
+between tests. Past dates, duplicate event codes, and further validation need
+dedicated tests.
 
-The developer workspace also passed 12 tests, including four additional login
+The developer workspace also passed 14 tests, including four additional login
 cases that are outside this booking commit. Existing registration parameter tests
 still need review: their payload assignments do not isolate each intended field.
 
@@ -88,6 +91,8 @@ DRF ModelSerializer behavior, and response headers versus response bodies. Codex
 also corrected the event URL configuration, reviewed this booking change, added
 an invalid-payload regression test, fixed `serializer.error` to `serializer.errors`,
 and ran tests and migration checks while preparing the Git commits and push.
+Codex later corrected shared APIClient state in the permission tests and
+replaced a lookup for a forbidden event with assertions that no event exists.
 The regression test was run and failed with AttributeError before the one-word
 fix was applied; that RED commit is followed by the GREEN fix.
 

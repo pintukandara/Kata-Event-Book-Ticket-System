@@ -8,8 +8,6 @@ from rest_framework.test import APIClient
 
 from booking.models import Event
 
-client = APIClient()
-
 @pytest.mark.django_db
 def test_successful_event_creation():
 
@@ -86,6 +84,7 @@ def test_invalid_event_creation_does_not_save_event():
 
 @pytest.mark.django_db
 def test_normal_user_event_creation():
+    client = APIClient()
     # Prepared mock data
     normal_user_data = {
         "username":"Rinku",
@@ -112,14 +111,15 @@ def test_normal_user_event_creation():
         format='json'
 
     )
-    event = Event.objects.get(event_name=event_data[
-        'event_name'
-    ])
     assert response.status_code == 403
+    assert not Event.objects.filter(
+        event_name=event_data["event_name"]
+    ).exists()
 
 
 @pytest.mark.django_db
 def test_ananmous_user_event_creation():
+    client = APIClient()
     event_data = {
 
         "event_name": "A Gala Day",
@@ -138,3 +138,6 @@ def test_ananmous_user_event_creation():
     )
 
     assert response.status_code == 401
+    assert not Event.objects.filter(
+        event_name=event_data["event_name"]
+    ).exists()
