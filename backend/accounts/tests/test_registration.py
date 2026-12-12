@@ -12,7 +12,7 @@ def test_successful_user_registration():
         "password":"Leetcode2026"
     }
     response = client.post(
-        "/api/auth/register",
+        "/api/auth/register/",
         data,
         format="json"
     )
