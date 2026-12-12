@@ -1,6 +1,6 @@
 import pytest 
 from rest_framework.test import APIClient
-
+from django.contrib.auth.models import User
 client = APIClient()
 
 
@@ -16,5 +16,12 @@ def test_successful_user_registration():
         data,
         format="json"
     )
+
+    user = User.objects.get(username=data['username'])
+    assert user.email == data["email"]
+    assert user.check_password(data["password"])
+    assert user.is_staff is False
+    assert user.is_superuser is False
+    assert "password" not in response.data
 
     assert response.status_code == 201
