@@ -108,7 +108,7 @@ python -m pytest -v
 python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitxml=../reports/pytest-booking.xml
 ```
 
-All 58 backend tests pass. Django system checks and migration consistency
+At the last GREEN checkpoint, all 58 backend tests passed. Django system checks and migration consistency
 checks pass. The verified JUnit report is
 [reports/pytest-booking.xml](reports/pytest-booking.xml). Statement coverage is
 99% across the measured accounts and booking files, including tests and migrations;
@@ -131,7 +131,25 @@ Existing registration parameter tests still need review: their payload assignmen
 do not isolate each intended field. Duplicate event codes and additional
 boundary validation also need dedicated tests.
 
+## Event update: current RED step
+
+The latest complete run has 58 passing tests and one intentional failure:
+`test_update_events_only_admin` sends a complete authenticated admin PUT to
+`/api/events/<id>` and expects 200. It currently receives 404 because the event
+detail route and update handler have not been implemented. This is the RED
+step, not a completed update feature. The test also specifies reloading the
+saved event and checking its new name without creating another event.
+
+The current result is [reports/pytest-update-events-red.xml](reports/pytest-update-events-red.xml).
+The previous GREEN report remains available above. Next implement the admin-only
+update endpoint and validate permissions, invalid inputs, and missing events.
+
 ## My AI Usage
+
+Codex reviewed the developer-written update test, explained missing imports,
+the event-specific PUT URL, request payloads, and `refresh_from_db()`, replaced
+test credentials with fictional examples, and confirmed the intended 404 RED
+failure. The full run preserved all 58 existing passing tests.
 
 Codex reviewed the developer-written event filters and original assessment,
 added 31 search test cases, ran the full suite, and documented query parameters
