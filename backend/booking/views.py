@@ -1,8 +1,8 @@
-from django.shortcuts import render
+from django.utils import timezone
 from .models import Event
 from .serializers import EventSerializer
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAdminUser
+from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 # Create your views here.
@@ -10,6 +10,11 @@ from rest_framework import status
 
 class EventView(APIView):
     permission_classes = [IsAdminUser]
+
+    def get_permissions(self):
+        if self.request.method in ("GET", "HEAD", "OPTIONS"):
+            return [IsAuthenticated()]
+        return super().get_permissions()
 
     def post(self,request):
         serializer = EventSerializer(data=request.data)
@@ -19,6 +24,7 @@ class EventView(APIView):
             return Response(serializer.data,status=status.HTTP_201_CREATED)
         return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
 
-    def get(self,request):
-        events = Event.objects.all()
-        return Response(events,status=status.HTTP_200_OK)
+    def get(self, request):
+        events = Event.objects.filter(event_date__gt=timezone.now()).order_by("event_date")
+        serializer = EventSerializer(events, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

@@ -4,9 +4,9 @@
 
 ## Current implementation
 
-Registration, JWT login, and admin event creation are implemented. Event listing,
-search, updates, deletion, ticket booking, cancellation, and the React frontend
-are still pending.
+Registration, JWT login, admin event creation, and upcoming-event listing are
+implemented. Search, event updates/deletion, ticket booking, cancellation, and
+the React frontend are still pending.
 
 ## Backend setup
 
@@ -57,6 +57,16 @@ receive 401 under the current JWT authentication settings.
 The implemented route currently includes a trailing slash. Aligning it with the
 slash-free path in the working assessment plan remains a follow-up.
 
+## Upcoming event listing
+
+`GET /api/events/` requires JWT bearer authentication. Both normal users and
+admins can read the list; POST on the same route remains admin-only.
+
+The response is a JSON array of events whose start time is strictly after the
+server's current time, sorted by `event_date` ascending. Past events and events
+starting exactly now are excluded. If none are upcoming, the response is `[]`.
+Unauthenticated requests receive 401.
+
 ## Verification
 
 Run from `backend`:
@@ -69,11 +79,11 @@ python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitx
 ```
 
 For this booking change, a separate copy of the exact staged source passed all
-14 tests. Django system checks and migration consistency checks also passed
-for the validation changes. The JUnit result is
+20 tests. Django system checks and migration consistency checks also passed
+for the listing changes. The JUnit result is
 [reports/pytest-booking.xml](reports/pytest-booking.xml). Coverage was 98% across
 the measured accounts and booking files, including tests and migrations; this
-does not establish complete behavior coverage. The eight event cases verify
+does not establish complete behavior coverage. The eight event creation cases verify
 successful admin creation, rejection of an empty payload, normal-user denial
 (403), anonymous-user denial (401), negative ticket prices, past dates, negative
 seats, and invalid categories. Invalid-field tests check HTTP 400, the relevant
@@ -81,11 +91,20 @@ error field, and an unchanged event count. Each test creates its own APIClient
 to prevent authentication state carrying between tests. Duplicate event codes
 and additional boundary validation still need dedicated tests.
 
-The developer workspace also passed 18 tests, including four additional login
+Six listing cases verify normal-user and admin access, future-only results
+in date order, empty results, exclusion of events starting exactly now,
+anonymous denial, and authentication with a real JWT access token.
+
+The developer workspace also passed 24 tests, including four additional login
 cases that are outside this booking commit. Existing registration parameter tests
 still need review: their payload assignments do not isolate each intended field.
 
 ## My AI Usage
+
+Codex implemented authenticated upcoming-event listing, serialization of the
+event list, and permissions by HTTP method. Six listing cases were run before
+the implementation fix: five failed and anonymous denial passed. The tests
+then passed after the fix, with genuine RED and GREEN commits.
 
 Codex explained test isolation, event codes and categories, Django URL composition,
 DRF ModelSerializer behavior, and response headers versus response bodies. Codex
