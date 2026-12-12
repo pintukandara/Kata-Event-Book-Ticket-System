@@ -4,9 +4,9 @@
 
 ## Current implementation
 
-Registration, JWT login, admin event creation, and upcoming-event listing are
-implemented. Search, event updates/deletion, ticket booking, cancellation, and
-the React frontend are still pending.
+Registration, JWT login, admin event creation, upcoming-event listing, and
+event search are implemented. Event updates/deletion, ticket booking,
+cancellation, and the React frontend are still pending.
 
 ## Backend setup
 
@@ -67,6 +67,36 @@ server's current time, sorted by `event_date` ascending. Past events and events
 starting exactly now are excluded. If none are upcoming, the response is `[]`.
 Unauthenticated requests receive 401.
 
+## Event search
+
+`GET /api/events/search` requires authentication for normal users and admins.
+It returns a JSON array ordered by event date. Search covers all stored events;
+use date filters to limit the result dates.
+
+| Query parameter | Behavior |
+|---|---|
+| `name` | Case-insensitive substring of the event name |
+| `venue` | Case-insensitive substring of the venue |
+| `category` | Exact value: `concert`, `conference`, `sports`, or `theatre` |
+| `min_price` | Inclusive minimum decimal ticket price |
+| `max_price` | Inclusive maximum decimal ticket price |
+| `start_date` | Inclusive first calendar date, `YYYY-MM-DD` |
+| `end_date` | Inclusive last calendar date, `YYYY-MM-DD` |
+
+Date comparisons use the configured Django timezone, currently UTC. The whole
+end date is included, through its last instant. Bounds may be supplied separately
+or together. All supplied filters must match (AND). Equal price bounds allow an
+exact price, including `0.00` for free events. Reversed date or price ranges and
+unmatched searches return `200` with `[]`. Malformed numbers, nonfinite prices,
+invalid dates, and unsupported categories return `400` with parameter errors.
+Unauthenticated requests return `401`. Omitting filters returns all stored events.
+
+Example (choose dates relevant to the stored events):
+
+```text
+/api/events/search?name=python&venue=jaipur&category=conference&min_price=100.00&max_price=200.00&start_date=2030-01-01&end_date=2030-01-31
+```
+
 ## Verification
 
 Run from `backend`:
@@ -78,28 +108,35 @@ python -m pytest -v
 python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitxml=../reports/pytest-booking.xml
 ```
 
-For this booking change, a separate copy of the exact staged source passed all
-20 tests. Django system checks and migration consistency checks also passed
-for the listing changes. The JUnit result is
-[reports/pytest-booking.xml](reports/pytest-booking.xml). Coverage was 98% across
-the measured accounts and booking files, including tests and migrations; this
-does not establish complete behavior coverage. The eight event creation cases verify
-successful admin creation, rejection of an empty payload, normal-user denial
-(403), anonymous-user denial (401), negative ticket prices, past dates, negative
-seats, and invalid categories. Invalid-field tests check HTTP 400, the relevant
-error field, and an unchanged event count. Each test creates its own APIClient
-to prevent authentication state carrying between tests. Duplicate event codes
-and additional boundary validation still need dedicated tests.
+All 58 backend tests pass. Django system checks and migration consistency
+checks pass. The verified JUnit report is
+[reports/pytest-booking.xml](reports/pytest-booking.xml). Statement coverage is
+99% across the measured accounts and booking files, including tests and migrations;
+this does not establish complete behavior coverage.
 
-Six listing cases verify normal-user and admin access, future-only results
-in date order, empty results, exclusion of events starting exactly now,
+There are 34 search cases, including 31 added to cover price/date bounds and
+boundaries, partial case-insensitive matching, category matching, combined
+filters, malformed parameters, no matches, free events, ordering, and access
+permissions. Each combined-filter decoy violates exactly one condition, checking
+that every supplied filter is applied. The cases passed the existing filtering
+implementation immediately and are recorded as coverage improvements.
+
+Eight event creation cases verify successful creation, permissions, invalid
+payloads, negative prices/seats, past dates, and invalid categories, with no
+events saved on rejection. Six listing cases verify normal-user and admin
+access, future-only results in date order, empty results, start-time exclusion,
 anonymous denial, and authentication with a real JWT access token.
 
-The developer workspace also passed 24 tests, including four additional login
-cases that are outside this booking commit. Existing registration parameter tests
-still need review: their payload assignments do not isolate each intended field.
+Existing registration parameter tests still need review: their payload assignments
+do not isolate each intended field. Duplicate event codes and additional
+boundary validation also need dedicated tests.
 
 ## My AI Usage
+
+Codex reviewed the developer-written event filters and original assessment,
+added 31 search test cases, ran the full suite, and documented query parameters
+and verified range semantics. No filtering logic changes were needed; the new
+cases passed on their first run.
 
 Codex implemented authenticated upcoming-event listing, serialization of the
 event list, and permissions by HTTP method. Six listing cases were run before
