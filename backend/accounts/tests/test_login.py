@@ -20,7 +20,7 @@ def test_successfull_user_login():
     }
     
     response = client.post(
-        '/api/auth/login',
+        '/api/auth/login/',
         login_credentials,
         format='json'
     )
