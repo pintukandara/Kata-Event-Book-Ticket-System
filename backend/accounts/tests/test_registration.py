@@ -46,4 +46,34 @@ def test_duplicate_user_registration():
     user = User.objects.filter(username=data['username'])
     assert user.count() == 1
 
-    
+@pytest.mark.django_db
+@pytest.mark.parametrize("field, value", [
+    ("username", ""),
+    ("password", ""),
+    ("email", "invalid-email"),
+])
+def test_invalid_registration_data(field, value):
+    data = {
+        "username": "testuser",
+        "email": "test@example.com",
+        "password": "ExamplePassword123"
+    }
+
+    # Step 1: Replace the field with the invalid value
+    data['username'] = field
+    data['email'] = field
+    data['password'] = field
+
+
+    # Step 2: Send the POST request
+    response = client.post(
+        "/api/auth/register/",
+        data,
+        format="json"
+    )
+
+    # Step 3: Assert status code is 400
+    assert response.status_code == 400
+
+    # Step 4: Assert that no user was created
+    assert not User.objects.filter(username="testuser").exists()
