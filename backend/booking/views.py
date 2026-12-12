@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.generics import ListAPIView
 from django_filters.rest_framework import DjangoFilterBackend
 from .filters import EventFilter
+from django.shortcuts import get_object_or_404
 # Create your views here.
 
 
@@ -18,6 +19,11 @@ class EventView(APIView):
         if self.request.method in ("GET", "HEAD", "OPTIONS"):
             return [IsAuthenticated()]
         return super().get_permissions()
+    def get_permissions(self):
+        if self.request.method in ["POST", "PUT", "DELETE"]:
+            return [IsAdminUser()]
+
+        return [IsAuthenticated()]
 
     def post(self,request):
         serializer = EventSerializer(data=request.data)
@@ -31,6 +37,26 @@ class EventView(APIView):
         events = Event.objects.filter(event_date__gt=timezone.now()).order_by("event_date")
         serializer = EventSerializer(events, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+    def put(self,request,pk=None):
+        event = get_object_or_404(Event, pk=pk)
+        serializer = EventSerializer(
+            data=request.data,
+            instance=event,
+        )
+        serializer.is_valid(raise_exception=True)
+
+        serializer.save()
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+
+
 
 
 

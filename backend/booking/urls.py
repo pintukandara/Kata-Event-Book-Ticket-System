@@ -4,6 +4,8 @@ urlpatterns = [
 
     path('events/',EventView.as_view(),name='events'),
     path("events/search",EventSearchView.as_view(),name="event-search"),
-    
+     path("events/<int:pk>", EventView.as_view()),
+
+
 
 ]
