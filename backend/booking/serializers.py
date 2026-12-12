@@ -16,5 +16,14 @@ class EventSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
             "Event date must be in the future."
         )
+        return value
 
+
+    def validate_event_ticket_price(self,value):
+        if value < 0:
+            raise serializers.ValidationError("Event price must be positive or zero")
+        return value
+    def validate_event_available_seats(self,value):
+        if value < 0:
+            raise serializers.ValidationError("Event Available seats must be positive or zero")
         return value

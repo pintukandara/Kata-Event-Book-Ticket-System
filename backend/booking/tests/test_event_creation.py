@@ -141,3 +141,80 @@ def test_ananmous_user_event_creation():
     assert not Event.objects.filter(
         event_name=event_data["event_name"]
     ).exists()
+
+
+@pytest.mark.django_db
+def test_event_creation_with_negative_ticket_price():
+
+    # Arrange
+    client = APIClient()
+
+    admin_data = {
+        "username": "testadmin",
+        "email": "admin@example.com",
+        "password": "ExamplePassword123",
+        "is_staff": True
+    }
+
+    user = User.objects.create_user(**admin_data)
+    client.force_authenticate(user=user)
+
+    event_data = {
+        "event_name": "A Gala Day",
+        "event_venue": "Sri Ganganagar",
+        "event_category": "theatre",
+        "event_date": (
+            timezone.now() + timedelta(days=10)
+        ).isoformat(),
+        "event_available_seats": 500,
+        "event_ticket_price": "-100.00"
+    }
+
+    initial_count = Event.objects.count()
+
+    # Act
+    response = client.post(
+        "/api/events/",
+        event_data,
+        format="json"
+    )
+
+    # Assert
+    assert response.status_code == 400
+    assert "event_ticket_price" in response.data
+    assert Event.objects.count() == initial_count
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "field, invalid_value",
+    [
+        pytest.param("event_date", "2000-01-01T00:00:00Z", id="past-date"),
+        pytest.param("event_available_seats", -1, id="negative-seats"),
+        pytest.param("event_category", "invalid-category", id="invalid-category"),
+    ],
+)
+def test_event_creation_rejects_invalid_fields(field, invalid_value):
+    client = APIClient()
+    admin = User.objects.create_user(
+        username="validation_admin",
+        password="ExamplePassword123",
+        is_staff=True,
+    )
+    client.force_authenticate(user=admin)
+    event_data = {
+        "event_name": "Validation Conference",
+        "event_venue": "Test Venue",
+        "event_category": "conference",
+        "event_date": (timezone.now() + timedelta(days=10)).isoformat(),
+        "event_available_seats": 100,
+        "event_ticket_price": "500.00",
+    }
+    event_data[field] = invalid_value
+    initial_count = Event.objects.count()
+
+    response = client.post("/api/events/", event_data, format="json")
+
+    assert response.status_code == 400
+    assert field in response.data
+    assert Event.objects.count() == initial_count
