@@ -6,7 +6,7 @@ assessment.
 
 | Session | Tool | Related work | Status |
 |---|---|---|---|
-| Current mentoring and booking session | Codex | Registration debugging, project review, event model and URL guidance, serializer debugging, booking tests, permission-test isolation, event validation coverage, upcoming-event listing, search-filter coverage, event-update RED test and GitHub push preparation | Pending complete native export or public share link |
+| Current mentoring and booking session | Codex | Registration debugging, project review, event model and URL guidance, serializer debugging, booking tests, permission-test isolation, event validation coverage, upcoming-event listing, search-filter coverage, event-update tests and implementation review and GitHub push preparation | Pending complete native export or public share link |
 | Earlier registration parameterization session referenced by commit f0351ff | ChatGPT | Pytest parametrization and database assertions | Pending complete original export or public share link |
 
 The enabled tools do not provide a complete export of the current conversation

@@ -19,11 +19,6 @@ class EventView(APIView):
         if self.request.method in ("GET", "HEAD", "OPTIONS"):
             return [IsAuthenticated()]
         return super().get_permissions()
-    def get_permissions(self):
-        if self.request.method in ["POST", "PUT", "DELETE"]:
-            return [IsAdminUser()]
-
-        return [IsAuthenticated()]
 
     def post(self,request):
         serializer = EventSerializer(data=request.data)
@@ -39,7 +34,10 @@ class EventView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-    def put(self,request,pk=None):
+class EventDetailView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def put(self, request, pk):
         event = get_object_or_404(Event, pk=pk)
         serializer = EventSerializer(
             data=request.data,

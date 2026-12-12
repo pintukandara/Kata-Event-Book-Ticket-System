@@ -4,9 +4,9 @@
 
 ## Current implementation
 
-Registration, JWT login, admin event creation, upcoming-event listing, and
-event search are implemented. Event updates/deletion, ticket booking,
-cancellation, and the React frontend are still pending.
+Registration, JWT login, admin event creation/update, upcoming-event listing,
+and event search are implemented. Event deletion, ticket booking, cancellation,
+and the React frontend are still pending.
 
 ## Backend setup
 
@@ -108,7 +108,7 @@ python -m pytest -v
 python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitxml=../reports/pytest-booking.xml
 ```
 
-At the last GREEN checkpoint, all 58 backend tests passed. Django system checks and migration consistency
+All 70 backend tests pass. Django system checks and migration consistency
 checks pass. The verified JUnit report is
 [reports/pytest-booking.xml](reports/pytest-booking.xml). Statement coverage is
 99% across the measured accounts and booking files, including tests and migrations;
@@ -131,20 +131,34 @@ Existing registration parameter tests still need review: their payload assignmen
 do not isolate each intended field. Duplicate event codes and additional
 boundary validation also need dedicated tests.
 
-## Event update: current RED step
+## Admin event update
 
-The latest complete run has 58 passing tests and one intentional failure:
-`test_update_events_only_admin` sends a complete authenticated admin PUT to
-`/api/events/<id>` and expects 200. It currently receives 404 because the event
-detail route and update handler have not been implemented. This is the RED
-step, not a completed update feature. The test also specifies reloading the
-saved event and checking its new name without creating another event.
+`PUT /api/events/<id>` requires an authenticated admin (`is_staff=True`). Send
+all editable event fields, using the same field names and validations as event
+creation. The response is `200` with the saved event. Its ID and generated event
+code remain unchanged, and no additional event is created. Event codes remain
+read-only; explicit rejection of supplied duplicate codes is still pending.
 
-The current result is [reports/pytest-update-events-red.xml](reports/pytest-update-events-red.xml).
-The previous GREEN report remains available above. Next implement the admin-only
-update endpoint and validate permissions, invalid inputs, and missing events.
+Normal authenticated users receive `403`; anonymous requests receive `401`.
+Invalid or incomplete payloads return `400` with field errors, leaving the event
+unchanged. A missing event returns `404`. GET/POST on the detail route and PUT on
+the collection route are unsupported and return `405` for an authenticated admin.
+
+Twelve update cases verify saved fields, a stable code and event count, normal
+and anonymous access denial, four invalid values, incomplete PUT, a missing ID,
+and unsupported methods. The historical missing-route RED result is preserved
+in [reports/pytest-update-events-red.xml](reports/pytest-update-events-red.xml).
+The current GREEN result is in the full-suite report above.
 
 ## My AI Usage
+
+The developer implemented the event PUT handler. Codex reviewed it, strengthened
+the saved-field assertions, and added permission, invalid-input, not-found, and
+method-routing tests. Nine update cases passed before the routing fix; three
+exposed errors caused by sharing a collection view with the detail route.
+Codex moved PUT into an admin-only detail view, removed a duplicate permissions
+method, and verified all 70 tests and Django checks before preparing the GREEN
+commit and pushing the genuine RED/GREEN history.
 
 Codex reviewed the developer-written update test, explained missing imports,
 the event-specific PUT URL, request payloads, and `refresh_from_db()`, replaced
