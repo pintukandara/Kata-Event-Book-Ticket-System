@@ -8,6 +8,7 @@ from rest_framework.test import APIClient
 
 from booking.models import Event
 
+client = APIClient()
 
 @pytest.mark.django_db
 def test_successful_event_creation():
@@ -81,3 +82,59 @@ def test_invalid_event_creation_does_not_save_event():
     assert response.status_code == 400
     assert "event_name" in response.data
     assert Event.objects.count() == initial_count
+
+
+@pytest.mark.django_db
+def test_normal_user_event_creation():
+    # Prepared mock data
+    normal_user_data = {
+        "username":"Rinku",
+        "email":"rinku@example.com",
+        "password":"ExamplePassword123"
+    }
+    event_data = {
+
+        "event_name": "A Gala Day",
+        "event_venue": "Sri Ganganagar",
+        "event_category": "theatre",
+        "event_date": (
+            timezone.now() + timedelta(days=10)
+        ).isoformat(),
+        "event_available_seats": 500,
+        "event_ticket_price": "1000.00"
+    }
+    user = User.objects.create_user(**normal_user_data)
+    client.force_authenticate(user=user)
+
+    response = client.post(
+        '/api/events/',
+        event_data,
+        format='json'
+
+    )
+    event = Event.objects.get(event_name=event_data[
+        'event_name'
+    ])
+    assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_ananmous_user_event_creation():
+    event_data = {
+
+        "event_name": "A Gala Day",
+        "event_venue": "Sri Ganganagar",
+        "event_category": "theatre",
+        "event_date": (
+            timezone.now() + timedelta(days=10)
+        ).isoformat(),
+        "event_available_seats": 500,
+        "event_ticket_price": "1000.00"
+    }
+    response = client.post(
+        '/api/events/',
+        event_data,
+        format='json'
+    )
+
+    assert response.status_code == 401
