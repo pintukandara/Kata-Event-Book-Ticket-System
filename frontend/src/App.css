@@ -1,1 +1,60 @@
-@import "tailwindcss";
+.ticket-stub {
+  position: relative;
+  border-bottom: 2px dashed #9aaed4;
+}
+
+.ticket-stub::before,
+.ticket-stub::after {
+  position: absolute;
+  bottom: -0.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-page);
+  content: "";
+}
+
+.ticket-stub::before { left: -0.75rem; }
+.ticket-stub::after { right: -0.75rem; }
+
+@media (min-width: 48rem) {
+  .ticket-stub {
+    border-right: 2px dashed #9aaed4;
+    border-bottom: 0;
+  }
+
+  .ticket-stub::before {
+    top: -0.75rem;
+    right: -0.75rem;
+    left: auto;
+  }
+}
+
+.account-input,
+.account-button {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 0.6rem;
+  padding: 0.65rem 0.85rem;
+}
+
+.account-input {
+  border: 1px solid #7586a5;
+  background: white;
+}
+
+.account-button {
+  background: var(--color-action);
+  color: white;
+  font-weight: 600;
+}
+
+.account-button:hover:not(:disabled) { background: var(--color-panel); }
+.account-button:disabled { opacity: 0.65; }
+
+.account-input:focus-visible,
+.account-button:focus-visible {
+  outline: 2px solid var(--color-action);
+  outline-offset: 3px;
+}

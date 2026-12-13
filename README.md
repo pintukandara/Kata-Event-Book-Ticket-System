@@ -8,8 +8,8 @@ Registration, JWT login, admin event creation/update, upcoming-event listing,
 event search, event deletion, and basic authenticated ticket booking are implemented.
 Bookings store a server-calculated total price and survive event deletion with
 a null event relationship. Signed-in users can list and cancel their own
-bookings. Admins can add seats through a dedicated endpoint. The frontend
-has a React, Vite, and Tailwind CSS scaffold. Event and booking screens are pending.
+bookings. Admins can add seats through a dedicated endpoint. The React frontend
+supports sign-in and sign-out. Registration, event, and booking screens are pending.
 
 ## Backend setup
 
@@ -31,7 +31,9 @@ with `is_staff=True` for testing event creation.
 
 ## Frontend setup
 
-From the repository root, use Node.js 22.13 or later on the Node 22 release line:
+Start Django at `http://127.0.0.1:8000` using the backend setup above. Then run
+these commands from the repository root with Node.js 22.22.2 or newer on the
+Node 22 release line:
 
 ```bash
 cd frontend
@@ -39,9 +41,14 @@ npm ci
 npm run dev
 ```
 
-Open the URL that Vite prints, usually `http://localhost:5173`. The starter page
-runs independently of Django. From `frontend`, run `npm run lint` to check the
-source and `npm run build` to create the production bundle in `dist/`.
+Open the URL that Vite prints, usually `http://localhost:5173`, and sign in
+with a Django username and password. The Vite development server forwards
+`/api` requests to Django. The form sends `POST /api/auth/login` and keeps the
+access token in memory until sign-out or a page reload.
+
+From `frontend`, run `npm test` for the sign-in tests, `npm run lint` to check
+the source, and `npm run build` to create the production bundle in `dist/`.
+Host the production frontend and `/api` on the same origin when serving the bundle.
 
 ## Admin event creation
 
@@ -276,6 +283,14 @@ visible "Event deleted" label remains pending frontend work. This deletion
 policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
+
+Codex wrote four frontend tests covering sign-in and sign-out, rejected
+credentials, pending requests, and a response without an access token. All
+four failed because the starter page lacked the form (`0802e98`, RED). Codex
+then built the form and the Vite development proxy. The tests, lint, and
+production build passed. A desktop and mobile Chrome check used a temporary
+Django database and verified that the returned access token could open the
+protected events endpoint. The backend regression suite passed all 124 tests.
 
 Codex reviewed the existing frontend scaffold, verified a clean install, lint,
 and production build, and documented the setup. The backend regression suite
