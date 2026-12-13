@@ -9,7 +9,7 @@ from .views import (
 )
 urlpatterns = [
 
-    path('events/',EventView.as_view(),name='events'),
+    path("events", EventView.as_view(), name="events"),
     path("events/search",EventSearchView.as_view(),name="event-search"),
     path("events/<int:pk>", EventDetailView.as_view(), name="event-detail"),
     path('events/<int:pk>/book',BookingView.as_view(),name='ticket-book'),

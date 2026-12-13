@@ -30,10 +30,10 @@ with `is_staff=True` for testing event creation.
 
 ## Admin event creation
 
-`POST /api/events/` requires JWT bearer authentication and a user with
-`is_staff=True`. Obtain an access token from `POST /api/auth/login/` using
+`POST /api/events` requires JWT bearer authentication and a user with
+`is_staff=True`. Obtain an access token from `POST /api/auth/login` using
 `username` and `password`, then send `Authorization: Bearer <access-token>`.
-Public registration is available at `POST /api/auth/register/`.
+Public registration is available at `POST /api/auth/register`.
 
 Example event request (replace the example date with a future date):
 
@@ -56,12 +56,11 @@ with the saved event, its ID, and a generated unique `EVT-` code. `id` and
 and do not create an event. Non-admin users receive 403; unauthenticated users
 receive 401 under the current JWT authentication settings.
 
-The implemented route currently includes a trailing slash. Aligning it with the
-slash-free path in the working assessment plan remains a follow-up.
+Use the assessment API paths without a trailing slash.
 
 ## Upcoming event listing
 
-`GET /api/events/` requires JWT bearer authentication. Both normal users and
+`GET /api/events` requires JWT bearer authentication. Both normal users and
 admins can read the list; POST on the same route remains admin-only.
 
 The response is a JSON array of events whose start time is strictly after the
@@ -232,7 +231,7 @@ The current GREEN result is in the full-suite report above.
 permanently deletes only the requested event and returns `204` with an empty body.
 Other event records retain their saved values. Normal authenticated users receive
 `403`; anonymous users receive `401`, without changing any events. A missing event
-or a second deletion of the same ID returns `404`. DELETE on `/api/events/` is not
+or a second deletion of the same ID returns `404`. DELETE on `/api/events` is not
 supported and returns `405` for an authenticated admin.
 
 Six tests verify successful deletion, the empty response, preservation of other
@@ -249,6 +248,11 @@ visible "Event deleted" label remains pending frontend work. This deletion
 policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
+
+Codex aligned registration, login, and the event collection routes with the
+assessment paths and updated the affected tests. Four representative tests
+received 301 redirects before the route changes (`1b95cdf`). All 111 backend
+tests pass after alignment.
 
 Codex wrote nine cancellation tests covering seat restoration, ownership,
 repeat requests, event start time, and deleted events. The tests failed on
