@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
@@ -43,11 +44,41 @@ def test_booking_for_event(booking_setup):
     assert booking.user == user
     assert booking.event == event
     assert booking.tickets == 2
+    assert booking.total_price == Decimal("200.00")
+    assert response.data["total_price"] == "200.00"
     assert booking.booking_status == Booking.BookingStatus.CONFIRM
     assert before <= booking.booking_date <= timezone.now()
     assert response.data["tickets"] == 2
     event.refresh_from_db()
     assert event.event_available_seats == 498
+
+
+@pytest.mark.parametrize(
+    "price, tickets, expected",
+    [("19.99", 3, "59.97"), ("0.00", 2, "0.00")],
+)
+def test_booking_stores_server_calculated_price(booking_setup, price, tickets, expected):
+    client, _, event = booking_setup
+    event.event_ticket_price = Decimal(price)
+    event.save(update_fields=["event_ticket_price"])
+
+    response = client.post(
+        f"/api/events/{event.pk}/booking",
+        {"tickets": tickets, "total_price": "999.99"},
+        format="json",
+    )
+
+    assert response.status_code == 201, response.data
+    booking = Booking.objects.get()
+    assert booking.total_price == Decimal(expected)
+    assert response.data["total_price"] == expected
+    event.refresh_from_db()
+    assert event.event_available_seats == 500 - tickets
+
+    event.event_ticket_price = Decimal("250.00")
+    event.save(update_fields=["event_ticket_price"])
+    booking.refresh_from_db()
+    assert booking.total_price == Decimal(expected)
 
 
 @pytest.mark.parametrize("tickets", [0, -1, 1.5, "invalid", None, True, 501])

@@ -34,8 +34,8 @@ class BookingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Booking
-        fields = ["id", "tickets", "user", "event", "booking_date", "booking_status"]
-        read_only_fields = ["id", "user", "event", "booking_date", "booking_status"]
+        fields = ["id", "tickets", "user", "event", "booking_date", "booking_status","total_price"]
+        read_only_fields = ["id", "user", "event", "booking_date", "booking_status","total_price"]
 
     def validate(self, attrs):
         event = self.context["event"]
@@ -59,4 +59,5 @@ class BookingSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     "Seats are unavailable or the event has already started."
                 )
+            validated_data['booking_total_price'] = validated_data['tickets']*validated_data['event'].event_ticket_price
             return Booking.objects.create(**validated_data)
