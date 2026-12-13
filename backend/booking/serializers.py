@@ -1,7 +1,8 @@
 from rest_framework import serializers
-from booking.models import Event
-from django.contrib.auth.models import User
+from booking.models import Event,Booking
 from django.utils import timezone
+from django.db import transaction
+from django.db.models import F
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -28,23 +29,34 @@ class EventSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Event Available seats must be positive or zero")
         return value
 
-class BookingSerializer(serializers.Serializer):
-    tickets = serializers.IntegerField()
-    user = serializers.CharField()
-    event = serializers.CharField()
-    booking_date = serializers.DateTimeField()
-    booking_status = serializers.CharField()
+class BookingSerializer(serializers.ModelSerializer):
+    tickets = serializers.IntegerField(min_value=1)
 
-    def validate(self,attrs):
-        event = Event.objects.get(event.pk)
+    class Meta:
+        model = Booking
+        fields = ["id", "tickets", "user", "event", "booking_date", "booking_status"]
+        read_only_fields = ["id", "user", "event", "booking_date", "booking_status"]
 
-
-        if attrs['tickets'] < 0:
-            raise serializers.ValidationError("Seat number should be positive.")  
-        if attrs['booking_date'] > event.event_date:
-            raise serializers.ValidationError("Event is no Longer Available.")
-        if attrs['tickets'] > event.event_available_seats:
-            raise serializers.ValidationError("Seats Not Available")
-        
-
+    def validate(self, attrs):
+        event = self.context["event"]
+        if event.has_started():
+            raise serializers.ValidationError("Event is no longer available.")
+        if attrs["tickets"] > event.event_available_seats:
+            raise serializers.ValidationError("Seats not available.")
         return attrs
+
+    def create(self, validated_data):
+        with transaction.atomic():
+            # Check current availability and subtract in one database statement.
+            updated = Event.objects.filter(
+                pk=validated_data["event"].pk,
+                event_date__gt=timezone.now(),
+                event_available_seats__gte=validated_data["tickets"],
+            ).update(
+                event_available_seats=F("event_available_seats") - validated_data["tickets"]
+            )
+            if not updated:
+                raise serializers.ValidationError(
+                    "Seats are unavailable or the event has already started."
+                )
+            return Booking.objects.create(**validated_data)

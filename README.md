@@ -4,9 +4,10 @@
 
 ## Current implementation
 
-Registration, JWT login, admin event creation/update/deletion, upcoming-event
-listing, and event search are implemented. Ticket booking, cancellation, adding
-seats, and the React frontend are still pending.
+Registration, JWT login, admin event creation/update, upcoming-event listing,
+event search, event deletion, and basic authenticated ticket booking are implemented.
+Booking total-price storage, retained history after event deletion, cancellation,
+adding seats, and the React frontend remain pending.
 
 ## Backend setup
 
@@ -97,6 +98,43 @@ Example (choose dates relevant to the stored events):
 /api/events/search?name=python&venue=jaipur&category=conference&min_price=100.00&max_price=200.00&start_date=2030-01-01&end_date=2030-01-31
 ```
 
+## Ticket booking
+
+`POST /api/events/<id>/booking` requires authentication. Send `{"tickets": 2}`.
+The current route ends in `/booking`; alignment with the assessment's `/book`
+route remains pending. Success returns 201 with `id`, `tickets`, `user`, `event`,
+`booking_date`, and `booking_status`. User and event are database IDs. The server
+sets the user from authentication, the event from the URL, the current booking
+time, and the existing model's confirmed status value, `Confirm`. Submitted values
+for these read-only fields are ignored.
+
+Tickets must be whole numbers of at least one and cannot exceed remaining seats.
+Invalid counts, sold-out events, and events starting at or before the current time
+return 400 with errors. Anonymous requests return 401; missing events return 404.
+Rejected requests leave bookings and seats unchanged.
+
+Seat subtraction uses a conditional database update with an `F()` expression,
+checking the current seat count and event time in the same statement. That update
+and booking creation share an atomic transaction, so a failed booking insert rolls
+back the seat change. This avoids relying on SQLite's unsupported row locking.
+Tests cover availability changing between validation and saving; no threaded
+concurrency or database lock-retry behavior is claimed.
+
+This fixes the serializer crash and persistence flow, but booking is not yet
+assessment-complete: the model still lacks stored total price, and its event
+foreign key still cascades deletion instead of retaining history.
+
+Latest verification on 13 December 2026: all 95 backend tests pass, including 19
+booking cases and six deletion cases. The DELETE handler was restored after Git
+history showed that booking commit a48b3fb had removed the implementation from
+6923c22. Django system checks and migration consistency checks pass; no migration
+is required for this fix. Reproduce with:
+
+```bash
+python -m pytest booking/tests/test_booking_for_events.py -v
+python -m pytest -q
+```
+
 ## Verification
 
 Run from `backend`:
@@ -108,8 +146,9 @@ python -m pytest -v
 python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitxml=../reports/pytest-booking.xml
 ```
 
-All 76 backend tests pass. Django system checks and migration consistency
-checks pass. The verified JUnit report is
+Earlier event-only verification recorded 76 passing backend tests and passing
+Django system and migration checks. This is historical; see Ticket booking above
+for the latest results. The verified JUnit report is
 [reports/pytest-booking.xml](reports/pytest-booking.xml). Statement coverage is
 99% across the measured accounts and booking files, including tests and migrations;
 this does not establish complete behavior coverage.
@@ -164,13 +203,23 @@ events, permission denial, missing/repeated deletion, and rejection of collectio
 deletion. Before implementation, three cases failed with 405 and the existing
 permission/collection-method cases passed. All six now pass.
 
-Agreed policy for the upcoming Booking model: events may be permanently deleted
-even when booked, but booking history must remain visible and show that the event
-was deleted. There is no Booking model yet. Its relationship and retained event
-details must implement this policy when bookings are added; current tests verify
-only the existing event records and do not claim to verify future booking history.
+Agreed policy: events may be permanently deleted even when booked, but booking
+history must remain visible and show that the event was deleted. The new Booking
+model currently uses CASCADE and does not yet satisfy this policy. Correct the
+relationship and retain event details before claiming history preservation. The
+DELETE handler has been restored and all six existing deletion tests pass.
 
 ## My AI Usage
+
+Codex reproduced the booking serializer error, explained variable assignment and
+serializer context, then implemented the explicitly delegated fix. Codex expanded
+the booking tests (13 failing and 6 passing before the fix), made server-owned
+fields read-only, and added transactional booking creation with a conditional seat
+update. Codex traced a missing DELETE handler to booking commit a48b3fb and
+restored the implementation from 6923c22 after the developer recalled it. All
+95 backend tests pass, including 19 booking tests. The genuine RED test commit
+is `11581ed`. A native snapshot of this active Codex session is linked
+in the prompt index; its final refresh and earlier histories remain pending.
 
 Codex implemented admin event deletion after writing and running six tests,
 recorded genuine RED and GREEN steps, verified all 76 backend tests and Django

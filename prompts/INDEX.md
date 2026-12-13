@@ -6,11 +6,14 @@ assessment.
 
 | Session | Tool | Related work | Status |
 |---|---|---|---|
+| 2026-12-13 booking serializer debugging, session `01a26de5-2c25-7cb3-b17e-f2221d964003` | Codex | Booking validation, persistence, atomic seat updates; RED commit `11581ed` | [Native JSONL snapshot](codex-2026-12-13-01a26de5-2c25-7cb3-b17e-f2221d964003.jsonl); active session, final refresh pending; permitted credential and personal-information redactions |
 | Current mentoring and booking session | Codex | Registration debugging, project review, event model and URL guidance, serializer debugging, booking tests, permission-test isolation, event validation coverage, upcoming-event listing, search-filter coverage, event-update review, admin deletion, booking-history deletion decisions and GitHub push preparation | Pending complete native export or public share link |
 | Earlier registration parameterization session referenced by commit f0351ff | ChatGPT | Pytest parametrization and database assertions | Pending complete original export or public share link |
 
-The enabled tools do not provide a complete export of the current conversation
-or the earlier ChatGPT session. Before final submission, the developer must save
+A native JSONL file for the active booking-debugging session is now available
+and snapshotted above, with only permitted redactions. It must be refreshed when
+the session closes. The earlier Codex and ChatGPT histories listed above remain
+pending and have not been reconstructed. Before final submission, the developer must save
 the complete sessions using the native export format, or supply public share
 links. If no export is available, copy each complete conversation, including
 available tool transcripts, in order. Do not replace histories with summaries,
