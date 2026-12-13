@@ -9,7 +9,8 @@ event search, event deletion, and basic authenticated ticket booking are impleme
 Bookings store a server-calculated total price and survive event deletion with
 a null event relationship. Signed-in users can list and cancel their own
 bookings. Admins can add seats through a dedicated endpoint. The React frontend
-supports sign-in and sign-out. Registration, event, and booking screens are pending.
+supports sign-in, sign-out, and the upcoming-events dashboard. Registration,
+event search, and booking screens are pending.
 
 ## Backend setup
 
@@ -46,7 +47,7 @@ with a Django username and password. The Vite development server forwards
 `/api` requests to Django. The form sends `POST /api/auth/login` and keeps the
 access token in memory until sign-out or a page reload.
 
-From `frontend`, run `npm test` for the sign-in tests, `npm run lint` to check
+From `frontend`, run `npm test` for the sign-in and events tests, `npm run lint` to check
 the source, and `npm run build` to create the production bundle in `dist/`.
 Host the production frontend and `/api` on the same origin when serving the bundle.
 
@@ -89,6 +90,12 @@ The response is a JSON array of events whose start time is strictly after the
 server's current time, sorted by `event_date` ascending. Past events and events
 starting exactly now are excluded. If none are upcoming, the response is `[]`.
 Unauthenticated requests receive 401.
+
+After sign-in the frontend requests this list with the JWT and displays each
+upcoming event's category, venue, local start time, ticket price, and availability.
+Free events and sold-out events are labeled. The dashboard shows an empty state
+when there are no events and offers Retry when a request fails. An expired session
+returns the user to the sign-in form.
 
 ## Event search
 
@@ -283,6 +290,14 @@ visible "Event deleted" label remains pending frontend work. This deletion
 policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
+
+Codex wrote five frontend tests for the authenticated events request, event
+order and details, loading and empty states, retry, expired sessions, and
+request cancellation. The cases failed on the sign-in-only screen (`41b2b4a`,
+RED). Codex then implemented the dashboard. All nine frontend tests pass,
+along with lint and the production build. Chrome confirmed the dashboard
+against Django at desktop and mobile widths using a temporary database. The
+backend suite passed 124 tests.
 
 Codex wrote four frontend tests covering sign-in and sign-out, rejected
 credentials, pending requests, and a response without an access token. All
