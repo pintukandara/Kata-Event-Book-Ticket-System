@@ -96,7 +96,7 @@ def test_deleting_event_again_returns_404(deletion_admin_client, deletion_events
 def test_delete_requires_event_id(deletion_admin_client, deletion_events):
     before = list(Event.objects.order_by("pk").values())
 
-    response = deletion_admin_client.delete("/api/events/")
+    response = deletion_admin_client.delete("/api/events")
 
     assert response.status_code == 405
     assert list(Event.objects.order_by("pk").values()) == before

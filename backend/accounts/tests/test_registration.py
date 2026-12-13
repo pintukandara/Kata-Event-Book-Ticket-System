@@ -12,19 +12,18 @@ def test_successful_user_registration():
         "password":"Leetcode2026"
     }
     response = client.post(
-        "/api/auth/register/",
+        "/api/auth/register",
         data,
         format="json"
     )
 
+    assert response.status_code == 201
     user = User.objects.get(username=data['username'])
     assert user.email == data["email"]
     assert user.check_password(data["password"])
     assert user.is_staff is False
     assert user.is_superuser is False
     assert "password" not in response.data
-
-    assert response.status_code == 201
 
 
 @pytest.mark.django_db
@@ -36,7 +35,7 @@ def test_duplicate_user_registration():
     }
     User.objects.create(username=data['username'],email=data['email'],password=data['password'])
     response = client.post(
-        "/api/auth/register/",
+        "/api/auth/register",
         data,
         format="json"
     )
@@ -67,7 +66,7 @@ def test_invalid_registration_data(field, value):
 
     # Step 2: Send the POST request
     response = client.post(
-        "/api/auth/register/",
+        "/api/auth/register",
         data,
         format="json"
     )

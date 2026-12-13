@@ -20,7 +20,7 @@ def test_successfull_user_login():
     }
     
     response = client.post(
-        '/api/auth/login/',
+        '/api/auth/login',
         login_credentials,
         format='json'
     )
@@ -48,7 +48,7 @@ def test_invalid_login_credentials(field, value, expected_status):
     login_credentials[field] = value
 
     response = client.post(
-        '/api/auth/login/',
+        '/api/auth/login',
         login_credentials,
         format='json'
 

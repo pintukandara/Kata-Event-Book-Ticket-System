@@ -41,7 +41,7 @@ def test_successful_event_creation():
 
     # Act
     response = client.post(
-        "/api/events/",
+        "/api/events",
         event_data,
         format="json"
     )
@@ -75,7 +75,7 @@ def test_invalid_event_creation_does_not_save_event():
     client.force_authenticate(user=admin)
     initial_count = Event.objects.count()
 
-    response = client.post("/api/events/", {}, format="json")
+    response = client.post("/api/events", {}, format="json")
 
     assert response.status_code == 400
     assert "event_name" in response.data
@@ -106,7 +106,7 @@ def test_normal_user_event_creation():
     client.force_authenticate(user=user)
 
     response = client.post(
-        '/api/events/',
+        '/api/events',
         event_data,
         format='json'
 
@@ -132,7 +132,7 @@ def test_ananmous_user_event_creation():
         "event_ticket_price": "1000.00"
     }
     response = client.post(
-        '/api/events/',
+        '/api/events',
         event_data,
         format='json'
     )
@@ -174,7 +174,7 @@ def test_event_creation_with_negative_ticket_price():
 
     # Act
     response = client.post(
-        "/api/events/",
+        "/api/events",
         event_data,
         format="json"
     )
@@ -213,7 +213,7 @@ def test_event_creation_rejects_invalid_fields(field, invalid_value):
     event_data[field] = invalid_value
     initial_count = Event.objects.count()
 
-    response = client.post("/api/events/", event_data, format="json")
+    response = client.post("/api/events", event_data, format="json")
 
     assert response.status_code == 400
     assert field in response.data

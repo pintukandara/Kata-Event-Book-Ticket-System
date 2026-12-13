@@ -31,7 +31,7 @@ def test_authenticated_users_list_only_upcoming_events_in_date_order(is_staff):
     earlier_event = _create_event("Earlier Conference", now + timedelta(days=1))
     _create_event("Past Conference", now - timedelta(days=1))
 
-    response = client.get("/api/events/")
+    response = client.get("/api/events")
 
     assert response.status_code == 200
     events = response.json()
@@ -48,7 +48,7 @@ def test_event_listing_returns_empty_list_when_no_events_are_upcoming():
     client.force_authenticate(user=user)
     _create_event("Past Conference", timezone.now() - timedelta(days=1))
 
-    response = client.get("/api/events/")
+    response = client.get("/api/events")
 
     assert response.status_code == 200
     assert response.json() == []
@@ -64,7 +64,7 @@ def test_event_listing_excludes_event_starting_at_current_time():
     future_event = _create_event("Future Conference", now + timedelta(days=1))
 
     with patch("django.utils.timezone.now", return_value=now):
-        response = client.get("/api/events/")
+        response = client.get("/api/events")
 
     assert response.status_code == 200
     assert [event["id"] for event in response.json()] == [future_event.id]
@@ -74,7 +74,7 @@ def test_event_listing_excludes_event_starting_at_current_time():
 def test_anonymous_user_cannot_list_events():
     client = APIClient()
 
-    response = client.get("/api/events/")
+    response = client.get("/api/events")
 
     assert response.status_code == 401
 
@@ -87,7 +87,7 @@ def test_normal_user_can_list_events_with_jwt_access_token():
     access_token = RefreshToken.for_user(user).access_token
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {access_token}")
 
-    response = client.get("/api/events/")
+    response = client.get("/api/events")
 
     assert response.status_code == 200
     assert [item["id"] for item in response.json()] == [event.id]

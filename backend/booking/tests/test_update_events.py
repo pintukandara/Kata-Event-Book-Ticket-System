@@ -188,7 +188,7 @@ def test_detail_route_rejects_collection_methods(update_admin_client, event_for_
 def test_put_requires_event_id(update_admin_client, event_for_update, update_payload):
     original = Event.objects.values().get(pk=event_for_update.pk)
 
-    response = update_admin_client.put("/api/events/", update_payload, format="json")
+    response = update_admin_client.put("/api/events", update_payload, format="json")
 
     assert response.status_code == 405
     assert Event.objects.values().get(pk=event_for_update.pk) == original
