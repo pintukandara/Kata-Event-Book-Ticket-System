@@ -8,7 +8,8 @@ Registration, JWT login, admin event creation/update, upcoming-event listing,
 event search, event deletion, and basic authenticated ticket booking are implemented.
 Bookings store a server-calculated total price and survive event deletion with
 a null event relationship. Signed-in users can list and cancel their own
-bookings. Adding seats and the React frontend remain pending.
+bookings. Admins can add seats through a dedicated endpoint. The React
+frontend remains pending.
 
 ## Backend setup
 
@@ -133,8 +134,8 @@ the pending bookings UI. This is an agreed application policy; the assessment
 does not specify deletion behavior for existing bookings. The dedicated
 add-seats endpoint is still pending.
 
-Latest verification on 13 December 2026 covered 111 passing backend tests,
-including nine cancellation tests.
+Latest verification on 13 December 2026 covered 124 passing backend tests,
+including 13 add-seats tests and nine cancellation tests.
 The integration test passed on its first run after the developer changed the
 relationship; it is a coverage improvement, with no fabricated RED phase. The DELETE handler was restored after Git
 history showed that booking commit a48b3fb had removed the implementation from
@@ -170,6 +171,19 @@ A missing booking or a booking owned by someone else returns `404`. Anonymous
 requests return `401`. Repeat cancellations, and cancellations for events
 that have started or been deleted, return `400` without changing seats or
 booking status. The status change and seat restoration share a transaction.
+
+## Add seats
+
+`POST /api/events/<id>/add-seats` requires an authenticated admin (`is_staff=True`).
+Send `{"seats": 50}` to increase the current available count by 50. A successful
+request returns `200` with the updated event. For example, 100 available seats
+become 150. Other events and the event's remaining fields keep their values.
+
+The increment must be a positive whole number. Invalid increments or an
+addition beyond the database limit return `400` with a `seats` error. A missing
+event returns `404`, signed-in users without admin privileges receive `403`,
+and anonymous requests receive `401`. Rejected requests leave seats unchanged.
+The database adds the increment to the current seat count in a single update.
 
 ## Verification
 
@@ -248,6 +262,11 @@ visible "Event deleted" label remains pending frontend work. This deletion
 policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
+
+Codex wrote 13 tests for admin seat additions. They failed on the missing
+route in RED (`3186f71`). Codex added the endpoint, validation, and atomic
+increment. All 124 backend tests pass. A separate SQLite check verified that
+two overlapping seat additions both contributed to the final count.
 
 Codex aligned registration, login, and the event collection routes with the
 assessment paths and updated the affected tests. Four representative tests

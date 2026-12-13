@@ -29,6 +29,11 @@ class EventSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Event Available seats must be positive or zero")
         return value
 
+
+class AddSeatsSerializer(serializers.Serializer):
+    seats = serializers.IntegerField(min_value=1)
+
+
 class BookingSerializer(serializers.ModelSerializer):
     tickets = serializers.IntegerField(min_value=1)
 

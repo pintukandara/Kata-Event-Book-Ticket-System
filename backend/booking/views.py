@@ -1,8 +1,8 @@
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import F
 from django.utils import timezone
 from .models import Booking, Event
-from .serializers import BookingSerializer, EventSerializer, MyBookingSerializer
+from .serializers import AddSeatsSerializer, BookingSerializer, EventSerializer, MyBookingSerializer
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
@@ -59,6 +59,29 @@ class EventDetailView(APIView):
             serializer.data,
             status=status.HTTP_200_OK
         )
+
+
+class AddSeatsView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, pk):
+        serializer = AddSeatsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        seats = serializer.validated_data["seats"]
+        _, seat_limit = connection.ops.integer_field_range("PositiveIntegerField")
+        if seats > seat_limit:
+            raise ValidationError({"seats": "The seat increment exceeds the database limit."})
+
+        events = Event.objects.filter(pk=pk)
+        with transaction.atomic():
+            updated = events.filter(event_available_seats__lte=seat_limit - seats).update(
+                event_available_seats=F("event_available_seats") + seats,
+            )
+            event = get_object_or_404(events)
+            if not updated:
+                raise ValidationError({"seats": "The resulting seat count exceeds the database limit."})
+
+        return Response(EventSerializer(event).data, status=status.HTTP_200_OK)
 
 
 class EventSearchView(ListAPIView):
