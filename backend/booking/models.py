@@ -53,7 +53,7 @@ class Booking(models.Model):
     
     tickets = models.IntegerField(null=False)
     user = models.ForeignKey(User,on_delete=models.CASCADE,related_name="tickets")
-    event = models.ForeignKey(Event,on_delete=models.CASCADE,related_name='booked_tickets')
+    event = models.ForeignKey(Event,on_delete=models.SET_NULL,null=True,related_name='booked_tickets')
     booking_date = models.DateTimeField(default=timezone.now,editable=False)
     booking_status = models.CharField(
         max_length=20,

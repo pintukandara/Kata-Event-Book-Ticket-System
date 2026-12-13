@@ -6,8 +6,9 @@
 
 Registration, JWT login, admin event creation/update, upcoming-event listing,
 event search, event deletion, and basic authenticated ticket booking are implemented.
-Bookings store a server-calculated total price. Retained history after event deletion, cancellation,
-adding seats, and the React frontend remain pending.
+Bookings store a server-calculated total price and survive event deletion with
+a null event relationship. Cancellation, adding seats, my bookings, and the
+React frontend remain pending.
 
 ## Backend setup
 
@@ -126,14 +127,22 @@ change existing booking totals. Migration `0007_booking_total_price` adds this
 field; run `python manage.py migrate` on other checkouts. Its default of zero
 applies to any older bookings and cannot reconstruct their original prices.
 
-Booking is not yet assessment-complete: its event foreign key still cascades
-deletion instead of retaining history, and /book route alignment is pending.
+Bookings survive event deletion through a nullable SET_NULL event relationship
+(migration `0008_alter_booking_event`). Their event serializes as JSON null;
+user, tickets, total price, booking date, and status are preserved. The original
+event name and venue are not snapshotted. Displaying "Event deleted" belongs in
+the pending bookings UI. This is an agreed application policy; the assessment
+does not specify deletion behavior for existing bookings. The /book route
+alignment and remaining booking endpoints are still pending.
 
-Latest verification on 13 December 2026: all 97 backend tests pass, including 21
-booking cases and six deletion cases. The DELETE handler was restored after Git
+Latest verification on 13 December 2026: all 98 backend tests pass, including 21
+booking cases, six deletion cases, and one booking-then-delete integration test.
+The integration test passed on its first run after the developer changed the
+relationship; it is a coverage improvement, with no fabricated RED phase. The DELETE handler was restored after Git
 history showed that booking commit a48b3fb had removed the implementation from
 6923c22. Django system checks and migration consistency checks pass. Migration
-`0007_booking_total_price` is already applied in the current local database. Reproduce with:
+`0007_booking_total_price` and `0008_alter_booking_event` are already applied in
+the current local database. Run `python manage.py migrate` on other checkouts. Reproduce with:
 
 ```bash
 python -m pytest booking/tests/test_booking_for_events.py -v
@@ -208,13 +217,26 @@ events, permission denial, missing/repeated deletion, and rejection of collectio
 deletion. Before implementation, three cases failed with 405 and the existing
 permission/collection-method cases passed. All six now pass.
 
-Agreed policy: events may be permanently deleted even when booked, but booking
-history must remain visible and show that the event was deleted. The new Booking
-model currently uses CASCADE and does not yet satisfy this policy. Correct the
-relationship and retain event details before claiming history preservation. The
-DELETE handler has been restored and all six existing deletion tests pass.
+Agreed application policy: admins may permanently delete booked events. Booking
+rows remain with `event = null`; all their other stored fields remain unchanged.
+The integration test books two tickets through the authenticated booking API,
+then deletes the event through the admin API and verifies both persistence and
+null serialization. Original event details are not retained separately, and a
+visible "Event deleted" label remains pending frontend work. This deletion
+policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
+
+The developer changed Booking.event to nullable SET_NULL and generated/applied
+migration 0008. Codex completed the developer-prepared deletion-history test,
+corrected imports to booking.models and the event category to concert, and used
+the real booking and admin deletion views in the isolated pytest database.
+Assertions verify the saved tickets and total, seat reduction, event deletion,
+preserved booking fields, and null event serialization. The new test passed
+immediately and again on request; all 98 backend tests and Django checks pass.
+This is coverage improvement for developer-written behavior, with no RED claim.
+Codex updated docs and refreshed the native history snapshot with permitted
+redactions; the final refresh and earlier session histories remain pending.
 
 The developer added the booking `total_price` model field, migration, and price
 calculation. Codex reproduced the keyword mismatch (`booking_total_price` versus
