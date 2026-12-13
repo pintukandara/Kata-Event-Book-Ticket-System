@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import CreateEvent from './pages/CreateEvent.jsx'
 import EditEvent from './pages/EditEvent.jsx'
 import Home from './pages/Home.jsx'
+import MyBookings from './pages/MyBookings.jsx'
 import UpcomingEvents from '../src/pages/UpcomingEvents.jsx'
 import './App.css'
 
@@ -25,6 +26,7 @@ function readRegistrationErrors(response) {
 function App() {
   const [page, setPage] = useState('home')
   const [session, setSession] = useState(null)
+  const [viewingBookings, setViewingBookings] = useState(false)
   const [editor, setEditor] = useState(null)
   const [eventNotice, setEventNotice] = useState('')
   const [registeredUsername, setRegisteredUsername] = useState('')
@@ -42,6 +44,7 @@ function App() {
 
   const signOut = useCallback(() => {
     setSession(null)
+    setViewingBookings(false)
     setPage('signIn')
     setEditor(null)
     setEventNotice('')
@@ -127,6 +130,16 @@ function App() {
     return <CreateEvent {...editorProps} onCreated={() => finishEditing('Event created.')} />
   }
 
+  if (session && viewingBookings) {
+    return (
+      <MyBookings
+        accessToken={session.accessToken}
+        onBack={() => setViewingBookings(false)}
+        onSessionExpired={handleSessionExpired}
+      />
+    )
+  }
+
   if (session) {
     return (
       <UpcomingEvents
@@ -136,6 +149,7 @@ function App() {
         onEventDeleted={() => setEventNotice('Event deleted.')}
         onSessionExpired={handleSessionExpired}
         onSignOut={signOut}
+        onViewBookings={() => setViewingBookings(true)}
         session={session}
       />
     )

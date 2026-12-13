@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { addEventSeats, deleteEvent } from '../api/eventApi.js'
+import BookingForm from './BookingForm.jsx'
 
 const eventTime = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
@@ -12,7 +13,7 @@ const eventTime = new Intl.DateTimeFormat(undefined, {
   timeZoneName: 'short',
 })
 
-function EventCard({ event, accessToken, onEdit, onSeatsAdded, onDeleted, onSessionExpired }) {
+function EventCard({ event, accessToken, onEdit, onSeatsAdded, onDeleted, onBooked, onSessionExpired }) {
   const [action, setAction] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -109,7 +110,7 @@ function EventCard({ event, accessToken, onEdit, onSeatsAdded, onDeleted, onSess
             <dd className="mt-1 font-semibold tabular-nums">{seats === 0 ? 'Sold out' : seatLabel}</dd>
           </div>
         </dl>
-        {onEdit && (
+        {onEdit ? (
           <div className="border-t border-panel/15 px-5 py-4 text-sm sm:px-6">
             {action ? (
               <form className="space-y-3" onSubmit={handleSubmit} aria-busy={isSubmitting}>
@@ -143,6 +144,15 @@ function EventCard({ event, accessToken, onEdit, onSeatsAdded, onDeleted, onSess
               </div>
             )}
             {notice && <p aria-live="polite" className="mt-3">{notice}</p>}
+          </div>
+        ) : (
+          <div className="border-t border-panel/15 px-5 py-4 text-sm sm:px-6">
+            <BookingForm
+              accessToken={accessToken}
+              event={event}
+              onBooked={onBooked}
+              onSessionExpired={onSessionExpired}
+            />
           </div>
         )}
       </article>

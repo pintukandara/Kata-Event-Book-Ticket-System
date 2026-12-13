@@ -4,14 +4,11 @@
 
 ## Current implementation
 
-Registration, JWT login, admin event creation/update, upcoming-event listing,
-event search, event deletion, and basic authenticated ticket booking are implemented.
-Bookings store a server-calculated total price and survive event deletion with
-a null event relationship. Signed-in users can list and cancel their own
-bookings. Admins can add seats through a dedicated endpoint. The React frontend
-has a landing page, registration, sign-in, sign-out, and the upcoming-events
-dashboard. Staff users can create and edit events, add seats, and delete events. Event search and
-booking screens are pending.
+The React frontend supports account creation, sign-in, upcoming event browsing,
+search and filters, ticket booking, and a separate **My Bookings** page with
+cancellation. Staff can create, edit, and delete events and increase seat
+availability. Django protects the event and booking endpoints and enforces staff
+permissions for event management.
 
 ## Backend setup
 
@@ -22,14 +19,20 @@ python -m venv venv
 source venv/bin/activate
 python -m pip install -r requirements.txt
 cd backend
+```
+
+Create `backend/.env` and set `SECRET_KEY` to a unique random value. Django reads
+this file on startup. A `SECRET_KEY` set in the process environment takes
+precedence. Then run from `backend`:
+
+```bash
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-SQLite is configured in `backend/config/settings.py`. The current settings do not
-require environment variables. The superuser command creates an administrator
-with `is_staff=True` for testing event creation.
+SQLite is configured in `backend/config/settings.py`. The superuser command
+creates an administrator with `is_staff=True` for testing event creation.
 
 ## Frontend setup
 
@@ -114,6 +117,11 @@ after Django confirms the deletion.
 
 ## Event search
 
+Use the event name field for a quick search. Expand **More filters** to search
+by venue, category, date range, or price range. **Clear filters** restores the
+upcoming-events list. Search results can include past events, with booking
+unavailable once the event starts.
+
 `GET /api/events/search` requires authentication for normal users and admins.
 It returns a JSON array ordered by event date. Search covers all stored events;
 use date filters to limit the result dates.
@@ -144,6 +152,11 @@ Example (choose dates relevant to the stored events):
 
 ## Ticket booking
 
+Signed-in regular users can choose **Book** on an event card, enter a whole
+number of tickets, and confirm. The button is disabled for sold-out or started
+events. After confirmation the event list refreshes its seat count and links
+to **My Bookings**, where the reservation details are displayed.
+
 `POST /api/events/<id>/book` requires authentication. Send `{"tickets": 2}`.
 Success returns 201 with `id`, `tickets`, `user`, `event`,
 `booking_date`, `booking_status`, and `total_price`. User and event are database IDs. The server
@@ -169,16 +182,11 @@ change existing booking totals. Migration `0007_booking_total_price` adds this
 field; run `python manage.py migrate` on other checkouts. Its default of zero
 applies to any older bookings and cannot reconstruct their original prices.
 
-Bookings survive event deletion through a nullable SET_NULL event relationship
-(migration `0008_alter_booking_event`). Their event serializes as JSON null;
-user, tickets, total price, booking date, and status are preserved. The original
-event name and venue are not snapshotted. Displaying "Event deleted" belongs in
-the pending bookings UI. This is an agreed application policy; the assessment
-does not specify deletion behavior for existing bookings. The dedicated
-add-seats endpoint is still pending.
+Bookings survive event deletion through the nullable event relationship added
+by migration `0008_alter_booking_event`. My Bookings displays **Event deleted**
+for these records. The stored user, ticket count, total price, booking date,
+and status remain available. This is an agreed project policy.
 
-Latest verification on 13 December 2026 covered 124 passing backend tests,
-including 13 add-seats tests and nine cancellation tests.
 The integration test passed on its first run after the developer changed the
 relationship; it is a coverage improvement, with no fabricated RED phase. The DELETE handler was restored after Git
 history showed that booking commit a48b3fb had removed the implementation from
@@ -193,6 +201,10 @@ python -m pytest -q
 
 ## My Bookings
 
+Open **My Bookings** from the event dashboard to see reservations separately
+from the event cards. The page shows the event, booking number, ticket count,
+total price, and status. Past and deleted events remain in the history.
+
 `GET /api/bookings/me` requires a JWT access token and returns a JSON array
 of the signed-in user's bookings in descending booking date and ID order.
 Each entry includes `id`, `tickets`, `total_price`, `booking_date`,
@@ -203,6 +215,10 @@ A user with no bookings receives `200` and `[]`. Requests without credentials
 receive `401`.
 
 ## Cancel a booking
+
+In **My Bookings**, choose **Cancel booking** on an eligible reservation and
+confirm. This cancels all tickets in that reservation and updates its status.
+Return to events to see the restored seat count.
 
 `POST /api/bookings/<id>/cancel` requires the booking owner's JWT access
 token and no request body. Before the event starts, cancellation returns
@@ -230,21 +246,29 @@ The database adds the increment to the current seat count in a single update.
 
 ## Verification
 
-Run from `backend`:
+The assessment verification on 13 December 2026 passed all 134 Django tests
+and 39 frontend tests. Lint, the production build, and the Chrome smoke check
+passed. The backend coverage run measured 99% statement coverage across the
+accounts and booking packages, including their tests and migrations.
+
+Run the backend checks from `backend`.
 
 ```bash
 python manage.py check
 python manage.py makemigrations --check --dry-run
-python -m pytest -v
-python -m pytest --cov=accounts --cov=booking --cov-report=term-missing --junitxml=../reports/pytest-booking.xml
+python -m pytest --cov=accounts --cov=booking --cov-report=term --junitxml=../reports/backend-test-results.xml
 ```
 
-Earlier event-only verification recorded 76 passing backend tests and passing
-Django system and migration checks. This is historical; see Ticket booking above
-for the latest results. The verified JUnit report is
-[reports/pytest-booking.xml](reports/pytest-booking.xml). Statement coverage is
-99% across the measured accounts and booking files, including tests and migrations;
-this does not establish complete behavior coverage.
+Run the frontend checks from `frontend`.
+
+```bash
+npm test -- --reporter=default --reporter=junit --outputFile.junit=../reports/frontend-test-results.xml
+npm run lint
+npm run build
+```
+
+Reports are available for the [backend](reports/backend-test-results.xml) and
+[frontend](reports/frontend-test-results.xml).
 
 There are 34 search cases, including 31 added to cover price/date bounds and
 boundaries, partial case-insensitive matching, category matching, combined
@@ -253,9 +277,9 @@ permissions. Each combined-filter decoy violates exactly one condition, checking
 that every supplied filter is applied. The cases passed the existing filtering
 implementation immediately and are recorded as coverage improvements.
 
-Eight event creation cases verify successful creation, permissions, invalid
+Event creation tests verify successful creation, permissions, invalid
 payloads, negative prices/seats, past dates, and invalid categories, with no
-events saved on rejection. Six listing cases verify normal-user and admin
+events saved on rejection. Duplicate-code tests verify rejection and server-generated IDs. Six listing cases verify normal-user and admin
 access, future-only results in date order, empty results, start-time exclusion,
 anonymous denial, and authentication with a real JWT access token.
 
@@ -268,19 +292,20 @@ boundary validation also need dedicated tests.
 `PUT /api/events/<id>` requires an authenticated admin (`is_staff=True`). Send
 all editable event fields, using the same field names and validations as event
 creation. The response is `200` with the saved event. Its ID and generated event
-code remain unchanged, and no additional event is created. Event codes remain
-read-only; explicit rejection of supplied duplicate codes is still pending.
+code remain unchanged, and no additional event is created. Event codes stay
+server-generated and read-only. Supplying a code already used by another event
+returns `400` with an `event_code` error on create or update.
 
 Normal authenticated users receive `403`; anonymous requests receive `401`.
 Invalid or incomplete payloads return `400` with field errors, leaving the event
 unchanged. A missing event returns `404`. GET/POST on the detail route and PUT on
 the collection route are unsupported and return `405` for an authenticated admin.
 
-Twelve update cases verify saved fields, a stable code and event count, normal
+Update tests verify saved fields, a stable code and event count, normal
 and anonymous access denial, four invalid values, incomplete PUT, a missing ID,
 and unsupported methods. The historical missing-route RED result is preserved
 in [reports/pytest-update-events-red.xml](reports/pytest-update-events-red.xml).
-The current GREEN result is in the full-suite report above.
+The current passing result is in the backend report above.
 
 ## Admin event deletion
 
@@ -300,11 +325,40 @@ Agreed application policy: admins may permanently delete booked events. Booking
 rows remain with `event = null`; all their other stored fields remain unchanged.
 The integration test books two tickets through the authenticated booking API,
 then deletes the event through the admin API and verifies both persistence and
-null serialization. Original event details are not retained separately, and a
-visible "Event deleted" label remains pending frontend work. This deletion
-policy is a project decision, not an explicit PDF requirement.
+null serialization. My Bookings displays **Event deleted** for these records.
+The original event name and venue are unavailable after deletion.
+
+## Screenshots
+
+| Event dashboard | My Bookings |
+|---|---|
+| ![Event search and filters](reports/screenshots/event-search.png) | ![Separate My Bookings page with cancellation](reports/screenshots/my-bookings.png) |
+
+| Landing page | Admin event controls |
+|---|---|
+| ![Event Ticketing System landing page](reports/screenshots/landing.png) | ![Admin event cards and controls](reports/screenshots/admin-events.png) |
 
 ## My AI Usage
+
+Codex removed the hardcoded Django key and added isolated tests for loading
+`.env`, process environment precedence, and a clear startup error if the key
+is missing. The regenerated local key was verified without displaying it.
+
+Codex moved booking details and cancellation to My Bookings, implemented event
+search and filters, and tested explicit duplicate event-code rejection. Three
+Codex task sessions contributed the separate booking page, event filters, and
+backend validation. The integrated work was verified with 131 backend tests,
+39 frontend tests, and Chromium using a temporary Django database.
+
+Codex moved reservation details onto event cards and connected them to the
+existing history and cancellation endpoints. Four new frontend tests failed
+before the on-card reservations were added. All 32 frontend tests, lint, and the
+production build passed after implementation.
+
+Codex connected the event-card booking form to Django and tested ticket quantity,
+sold-out and started events, duplicate submissions, rejected bookings, and
+availability refresh after confirmation. All 28 frontend tests, lint, and the
+production build passed.
 
 Codex wrote five tests for the admin controls on event cards and connected
 Edit, Add seats, and Delete to the existing Django endpoints. Four new cases

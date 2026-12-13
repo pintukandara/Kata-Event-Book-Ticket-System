@@ -83,6 +83,41 @@ def test_invalid_event_creation_does_not_save_event():
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("duplicate", [True, False])
+def test_create_rejects_duplicate_code_and_keeps_codes_server_generated(duplicate):
+    client = APIClient()
+    client.force_authenticate(user=User.objects.create_user(username="code_admin", is_staff=True))
+    data = {
+        "event_name": "Original Event",
+        "event_venue": "Auditorium",
+        "event_category": "theatre",
+        "event_date": timezone.now() + timedelta(days=10),
+        "event_available_seats": 10,
+        "event_ticket_price": "12.50",
+    }
+    existing = Event.objects.create(**data)
+    supplied_code = existing.event_code if duplicate else "CLIENT-DRAFT-CODE"
+    original = Event.objects.values().get(pk=existing.pk)
+
+    response = client.post(
+        "/api/events",
+        {**data, "event_name": "New Event", "event_code": supplied_code},
+        format="json",
+    )
+
+    if duplicate:
+        assert response.status_code == 400
+        assert response.data["event_code"] == ["An event with this code already exists."]
+        assert Event.objects.count() == 1
+    else:
+        assert response.status_code == 201
+        assert response.data["event_code"].startswith("EVT-")
+        assert response.data["event_code"] != supplied_code
+        assert Event.objects.count() == 2
+    assert Event.objects.values().get(pk=existing.pk) == original
+
+
+@pytest.mark.django_db
 def test_normal_user_event_creation():
     client = APIClient()
     # Prepared mock data

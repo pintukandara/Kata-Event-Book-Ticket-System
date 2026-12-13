@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import axios from 'axios'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
@@ -133,7 +133,7 @@ test('loads upcoming events with the access token and shows event details in API
     events.map(event => event.event_name),
   )
   expect(screen.getByText('Lantern Hall')).toBeTruthy()
-  expect(screen.getByText('Concert')).toBeTruthy()
+  expect(within(list).getByText('Concert')).toBeTruthy()
   expect(list.querySelector('time').dateTime).toBe(events[0].event_date)
   expect(screen.getByText('120.50')).toBeTruthy()
   expect(screen.getByText('12 seats')).toBeTruthy()

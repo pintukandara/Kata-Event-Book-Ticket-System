@@ -96,6 +96,39 @@ def update_admin_client(db):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("supplied_code", ["another-event", "this-event", "unused"])
+def test_update_checks_duplicate_codes_without_changing_the_event_code(
+    update_admin_client, event_for_update, update_payload, supplied_code
+):
+    another_event = Event.objects.create(**update_payload)
+    codes = {
+        "another-event": another_event.event_code,
+        "this-event": event_for_update.event_code,
+        "unused": "CLIENT-DRAFT-CODE",
+    }
+    original = Event.objects.values().get(pk=event_for_update.pk)
+    other_original = Event.objects.values().get(pk=another_event.pk)
+
+    response = update_admin_client.put(
+        f"/api/events/{event_for_update.pk}",
+        {**update_payload, "event_code": codes[supplied_code]},
+        format="json",
+    )
+
+    if supplied_code == "another-event":
+        assert response.status_code == 400
+        assert response.data["event_code"] == ["An event with this code already exists."]
+        assert Event.objects.values().get(pk=event_for_update.pk) == original
+    else:
+        assert response.status_code == 200
+        event_for_update.refresh_from_db()
+        assert event_for_update.event_name == update_payload["event_name"]
+        assert event_for_update.event_code == original["event_code"]
+    assert Event.objects.values().get(pk=another_event.pk) == other_original
+    assert Event.objects.count() == 2
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("authenticated, expected_status", [(True, 403), (False, 401)])
 def test_unauthorized_update_preserves_event(event_for_update, update_payload,
                                            authenticated, expected_status):

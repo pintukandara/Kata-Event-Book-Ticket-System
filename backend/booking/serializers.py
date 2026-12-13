@@ -21,6 +21,19 @@ class EventSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ["id", "event_code"]
 
+    def validate(self, attrs):
+        # Read-only fields are excluded from attrs even when sent by the client.
+        supplied_code = self.initial_data.get("event_code")
+        if not isinstance(supplied_code, str) or not supplied_code:
+            return attrs
+
+        matching_events = Event.objects.filter(event_code=supplied_code)
+        if self.instance is not None:
+            matching_events = matching_events.exclude(pk=self.instance.pk)
+        if matching_events.exists():
+            raise serializers.ValidationError({"event_code": "An event with this code already exists."})
+        return attrs
+
     def validate_event_date(self, value):
         if value <= timezone.now():
             raise serializers.ValidationError(

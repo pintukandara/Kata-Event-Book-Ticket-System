@@ -1,6 +1,8 @@
-
-
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -10,7 +12,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-(b&7c=c5g%-x5p8p7i6s7r2nnc(3qj^ox1_k@9^rt=ukbh=kuf'
+load_dotenv(BASE_DIR / ".env")
+SECRET_KEY = os.environ.get("SECRET_KEY", "")
+if not SECRET_KEY.strip():
+    raise ImproperlyConfigured("Set SECRET_KEY in backend/.env or the process environment.")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True

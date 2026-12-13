@@ -23,3 +23,9 @@ export function addEventSeats(id, seats, accessToken, signal) {
 export function deleteEvent(id, accessToken, signal) {
   return axios.delete(`/api/events/${id}`, eventRequestOptions(accessToken, signal))
 }
+
+export function listEvents(accessToken, signal, filters = {}) {
+  const options = eventRequestOptions(accessToken, signal)
+  if (Object.keys(filters).length === 0) return axios.get('/api/events', options)
+  return axios.get('/api/events/search', { ...options, params: filters })
+}

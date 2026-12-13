@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="39" failures="0" errors="0" time="7.568935124">
+    <testsuite name="src/App.test.jsx" timestamp="2026-12-13T13:18:49.818Z" hostname="fedora" tests="9" failures="0" errors="0" skipped="0" time="0.89645362">
+        <testcase classname="src/App.test.jsx" name="signs in through the Django login endpoint and can sign out" time="0.552173601">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="explains invalid credentials and lets the user retry" time="0.081626859">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="disables the sign-in button while the request is pending" time="0.031325205">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="keeps the sign-in form when the server response has no access token" time="0.034503738">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="loads upcoming events with the access token and shows event details in API order" time="0.07710236">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="shows a loading message followed by the empty state" time="0.037212958">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="shows a retry action when the events request fails" time="0.035117206">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="returns to sign-in when the events endpoint rejects an expired session" time="0.022705191">
+        </testcase>
+        <testcase classname="src/App.test.jsx" name="cancels an in-flight events request when the user signs out" time="0.018341346">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/book-event.test.jsx" timestamp="2026-12-13T13:18:49.822Z" hostname="fedora" tests="6" failures="0" errors="0" skipped="0" time="0.977176858">
+        <testcase classname="src/tests/book-event.test.jsx" name="books tickets for the signed-in customer and reloads actual availability" time="0.733094132">
+        </testcase>
+        <testcase classname="src/tests/book-event.test.jsx" name="disables booking for sold-out and started events" time="0.051383332">
+        </testcase>
+        <testcase classname="src/tests/book-event.test.jsx" name="checks the quantity and prevents a second submission while booking is pending" time="0.064422328">
+        </testcase>
+        <testcase classname="src/tests/book-event.test.jsx" name="shows Django’s availability error and keeps the form open" time="0.042154529">
+        </testcase>
+        <testcase classname="src/tests/book-event.test.jsx" name="staff cards keep the event management actions" time="0.028375566">
+        </testcase>
+        <testcase classname="src/tests/book-event.test.jsx" name="keeps a confirmed booking visible when availability fails to refresh" time="0.051452431">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/cancel-booking.test.jsx" timestamp="2026-12-13T13:18:49.823Z" hostname="fedora" tests="1" failures="0" errors="0" skipped="0" time="0.642030768">
+        <testcase classname="src/tests/cancel-booking.test.jsx" name="keeps events and booking history on separate pages" time="0.638132175">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/create-event.test.jsx" timestamp="2026-12-13T13:18:49.823Z" hostname="fedora" tests="4" failures="0" errors="0" skipped="0" time="0.982916091">
+        <testcase classname="src/tests/create-event.test.jsx" name="regular users do not see the create-event action" time="0.387302767">
+        </testcase>
+        <testcase classname="src/tests/create-event.test.jsx" name="a staff member creates an event and sees it in the refreshed list" time="0.372228544">
+        </testcase>
+        <testcase classname="src/tests/create-event.test.jsx" name="shows the server validation error and keeps the event form open" time="0.136166774">
+        </testcase>
+        <testcase classname="src/tests/create-event.test.jsx" name="reports when Django denies event creation after staff access is removed" time="0.076220964">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/event-filters.test.jsx" timestamp="2026-12-13T13:18:49.824Z" hostname="fedora" tests="4" failures="0" errors="0" skipped="0" time="0.687532454">
+        <testcase classname="src/tests/event-filters.test.jsx" name="applies populated filters using the Django parameter names and preserves zero prices" time="0.418101138">
+        </testcase>
+        <testcase classname="src/tests/event-filters.test.jsx" name="omits blank fields and resets the form when clearing filters" time="0.096049077">
+        </testcase>
+        <testcase classname="src/tests/event-filters.test.jsx" name="reports reversed price and date ranges without running a search" time="0.161553211">
+        </testcase>
+        <testcase classname="src/tests/event-filters.test.jsx" name="sends authenticated list and search requests to their respective routes" time="0.006678259">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/event-search-integration.test.jsx" timestamp="2026-12-13T13:18:49.824Z" hostname="fedora" tests="1" failures="0" errors="0" skipped="0" time="0.829681976">
+        <testcase classname="src/tests/event-search-integration.test.jsx" name="searches Django and clears back to the upcoming events list" time="0.825727353">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/manage-events.test.jsx" timestamp="2026-12-13T13:18:49.824Z" hostname="fedora" tests="5" failures="0" errors="0" skipped="0" time="0.929721168">
+        <testcase classname="src/tests/manage-events.test.jsx" name="regular users see event cards without the admin actions" time="0.554147622">
+        </testcase>
+        <testcase classname="src/tests/manage-events.test.jsx" name="edits a prefilled event and keeps its original timestamp when the date is untouched" time="0.181098076">
+        </testcase>
+        <testcase classname="src/tests/manage-events.test.jsx" name="adds a positive increment and displays the availability returned by Django" time="0.095113273">
+        </testcase>
+        <testcase classname="src/tests/manage-events.test.jsx" name="shows Django’s seat-limit error without changing the available seats" time="0.051716239">
+        </testcase>
+        <testcase classname="src/tests/manage-events.test.jsx" name="requires confirmation before deleting and removes only the selected card" time="0.042916918">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/my-bookings.test.jsx" timestamp="2026-12-13T13:18:49.825Z" hostname="fedora" tests="5" failures="0" errors="0" skipped="0" time="0.728411286">
+        <testcase classname="src/tests/my-bookings.test.jsx" name="shows the signed-in user’s reservations, including deleted and past events" time="0.32087595">
+        </testcase>
+        <testcase classname="src/tests/my-bookings.test.jsx" name="cancels the selected booking after confirmation and leaves other bookings confirmed" time="0.203678867">
+        </testcase>
+        <testcase classname="src/tests/my-bookings.test.jsx" name="offers a retry on load failure and shows an empty state on success" time="0.082794498">
+        </testcase>
+        <testcase classname="src/tests/my-bookings.test.jsx" name="keeps the booking confirmed and displays Django’s cancellation error" time="0.045626076">
+        </testcase>
+        <testcase classname="src/tests/my-bookings.test.jsx" name="returns to authentication if the booking request finds an expired session" time="0.066169969">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/registration.test.jsx" timestamp="2026-12-13T13:18:49.825Z" hostname="fedora" tests="4" failures="0" errors="0" skipped="0" time="0.895010903">
+        <testcase classname="src/tests/registration.test.jsx" name="opens on a landing page with sign-in and registration actions" time="0.284880115">
+        </testcase>
+        <testcase classname="src/tests/registration.test.jsx" name="registers a new user and lets them sign in to the dashboard" time="0.333204451">
+        </testcase>
+        <testcase classname="src/tests/registration.test.jsx" name="shows a duplicate-email error and lets the user correct it" time="0.20107566">
+        </testcase>
+        <testcase classname="src/tests/registration.test.jsx" name="prevents a second request while signup is pending and shows a service error" time="0.066682367">
+        </testcase>
+    </testsuite>
+</testsuites>
