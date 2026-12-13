@@ -227,6 +227,10 @@ policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
 
+Codex wrote the first `GET /api/bookings/me` test. It gives two users bookings
+for the same event and expects the signed-in user to see only their own booking.
+The test is RED because the route returns 404. The existing 98 tests pass.
+
 The developer changed Booking.event to nullable SET_NULL and generated/applied
 migration 0008. Codex completed the developer-prepared deletion-history test,
 corrected imports to booking.models and the event category to concert, and used

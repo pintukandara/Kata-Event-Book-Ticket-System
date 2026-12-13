@@ -6,7 +6,7 @@ assessment.
 
 | Session | Tool | Related work | Status |
 |---|---|---|---|
-| 2026-12-13 booking serializer debugging, session `01a26de5-2c25-7cb3-b17e-f2221d964003` | Codex | Booking validation, persistence, atomic seat updates, total-price keyword fix and price tests, verification of developer-written SET_NULL deletion behavior; RED commits `11581ed`, `d09326b` | [Native JSONL snapshot](codex-2026-12-13-01a26de5-2c25-7cb3-b17e-f2221d964003.jsonl); active session, final refresh pending; permitted credential and personal-information redactions |
+| 2026-12-13 booking serializer debugging, session `01a26de5-2c25-7cb3-b17e-f2221d964003` | Codex | Booking validation, persistence, atomic seat updates, total-price keyword fix and price tests, verification of developer-written SET_NULL deletion behavior, and My Bookings ownership test; prior RED commits `11581ed`, `d09326b` | [Native JSONL snapshot](codex-2026-12-13-01a26de5-2c25-7cb3-b17e-f2221d964003.jsonl); active session, final refresh pending; permitted credential and personal-information redactions |
 | Current mentoring and booking session | Codex | Registration debugging, project review, event model and URL guidance, serializer debugging, booking tests, permission-test isolation, event validation coverage, upcoming-event listing, search-filter coverage, event-update review, admin deletion, booking-history deletion decisions and GitHub push preparation | Pending complete native export or public share link |
 | Earlier registration parameterization session referenced by commit f0351ff | ChatGPT | Pytest parametrization and database assertions | Pending complete original export or public share link |
 
