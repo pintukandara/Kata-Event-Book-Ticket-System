@@ -1,6 +1,6 @@
 from django.utils import timezone
 from .models import Event
-from .serializers import EventSerializer
+from .serializers import EventSerializer,BookingSerializer
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
@@ -37,11 +37,6 @@ class EventView(APIView):
 class EventDetailView(APIView):
     permission_classes = [IsAdminUser]
 
-    def delete(self, request, pk):
-        event = get_object_or_404(Event, pk=pk)
-        event.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
     def put(self, request, pk):
         event = get_object_or_404(Event, pk=pk)
         serializer = EventSerializer(
@@ -58,14 +53,6 @@ class EventDetailView(APIView):
         )
 
 
-
-
-
-
-
-
-
-
 class EventSearchView(ListAPIView):
 
     queryset = Event.objects.all()
@@ -73,3 +60,18 @@ class EventSearchView(ListAPIView):
     permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend]
     filterset_class = EventFilter
+
+class BookingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self,request,pk):
+        serializer = BookingSerializer(data=request.data)
+        event = Event.objects.get(pk=pk)
+        if serializer.is_valid() and event.is_sold_out == False and event.has_started == False :
+
+            serializer.save()
+            event.event_available_seats -= request.data['tickets']
+            return Response(serializer.data,status=status.HTTP_201_CREATED)
+
+        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+

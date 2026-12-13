@@ -1,8 +1,7 @@
 from django.db import models
 from django.utils import timezone
 import uuid
-
-
+from django.contrib.auth.models import User
 def generate_event_code():
     return f"EVT-{uuid.uuid4().hex.upper()}"
 class Event(models.Model):
@@ -44,3 +43,19 @@ class Event(models.Model):
         return self.event_available_seats == 0
     def has_started(self):
         return self.event_date <=timezone.now()
+
+class Booking(models.Model):
+
+    class BookingStatus(models.TextChoices):
+        CONFIRM = "Confirm","confirm"
+        CANCELLED = "Cancelled","cancelled"
+
+    
+    tickets = models.IntegerField(null=False)
+    user = models.ForeignKey(User,on_delete=models.CASCADE,related_name="tickets")
+    event = models.ForeignKey(Event,on_delete=models.CASCADE,related_name='booked_tickets')
+    booking_date = models.DateTimeField(default=timezone.now,editable=False)
+    booking_status = models.CharField(
+        max_length=20,
+        choices= BookingStatus.choices
+    )

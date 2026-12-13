@@ -27,3 +27,24 @@ class EventSerializer(serializers.ModelSerializer):
         if value < 0:
             raise serializers.ValidationError("Event Available seats must be positive or zero")
         return value
+
+class BookingSerializer(serializers.Serializer):
+    tickets = serializers.IntegerField()
+    user = serializers.CharField()
+    event = serializers.CharField()
+    booking_date = serializers.DateTimeField()
+    booking_status = serializers.CharField()
+
+    def validate(self,attrs):
+        event = Event.objects.get(event.pk)
+
+
+        if attrs['tickets'] < 0:
+            raise serializers.ValidationError("Seat number should be positive.")  
+        if attrs['booking_date'] > event.event_date:
+            raise serializers.ValidationError("Event is no Longer Available.")
+        if attrs['tickets'] > event.event_available_seats:
+            raise serializers.ValidationError("Seats Not Available")
+        
+
+        return attrs
