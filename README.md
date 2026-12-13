@@ -237,6 +237,10 @@ policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
 
+Codex wrote nine cancellation tests covering seat restoration, ownership,
+repeat requests, event start time, and deleted events. The tests fail in RED
+because `POST /api/bookings/<id>/cancel` has yet to be registered.
+
 The developer aligned the booking creation route with the assessment. Codex
 updated the remaining tests to use `/book` and confirmed the success case
 returned 404 against the previous route configuration (`0ada13e`). All 102
