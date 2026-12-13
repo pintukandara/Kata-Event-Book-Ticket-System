@@ -8,8 +8,8 @@ Registration, JWT login, admin event creation/update, upcoming-event listing,
 event search, event deletion, and basic authenticated ticket booking are implemented.
 Bookings store a server-calculated total price and survive event deletion with
 a null event relationship. Signed-in users can list and cancel their own
-bookings. Admins can add seats through a dedicated endpoint. The React
-frontend remains pending.
+bookings. Admins can add seats through a dedicated endpoint. The frontend
+has a React, Vite, and Tailwind CSS scaffold. Event and booking screens are pending.
 
 ## Backend setup
 
@@ -28,6 +28,20 @@ python manage.py runserver
 SQLite is configured in `backend/config/settings.py`. The current settings do not
 require environment variables. The superuser command creates an administrator
 with `is_staff=True` for testing event creation.
+
+## Frontend setup
+
+From the repository root, use Node.js 22.13 or later on the Node 22 release line:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the URL that Vite prints, usually `http://localhost:5173`. The starter page
+runs independently of Django. From `frontend`, run `npm run lint` to check the
+source and `npm run build` to create the production bundle in `dist/`.
 
 ## Admin event creation
 
@@ -262,6 +276,11 @@ visible "Event deleted" label remains pending frontend work. This deletion
 policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
+
+Codex reviewed the existing frontend scaffold, verified a clean install, lint,
+and production build, and documented the setup. The backend regression suite
+passed all 124 tests. The frontend setup session is tracked in the
+[prompt index](prompts/INDEX.md).
 
 Codex wrote 13 tests for admin seat additions. They failed on the missing
 route in RED (`3186f71`). Codex added the endpoint, validation, and atomic
