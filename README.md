@@ -101,9 +101,8 @@ Example (choose dates relevant to the stored events):
 
 ## Ticket booking
 
-`POST /api/events/<id>/booking` requires authentication. Send `{"tickets": 2}`.
-The current route ends in `/booking`; alignment with the assessment's `/book`
-route remains pending. Success returns 201 with `id`, `tickets`, `user`, `event`,
+`POST /api/events/<id>/book` requires authentication. Send `{"tickets": 2}`.
+Success returns 201 with `id`, `tickets`, `user`, `event`,
 `booking_date`, `booking_status`, and `total_price`. User and event are database IDs. The server
 sets the user from authentication, the event from the URL, the current booking
 time, and the existing model's confirmed status value, `Confirm`. Submitted values
@@ -132,8 +131,8 @@ Bookings survive event deletion through a nullable SET_NULL event relationship
 user, tickets, total price, booking date, and status are preserved. The original
 event name and venue are not snapshotted. Displaying "Event deleted" belongs in
 the pending bookings UI. This is an agreed application policy; the assessment
-does not specify deletion behavior for existing bookings. The /book route
-alignment and remaining booking endpoints are still pending.
+does not specify deletion behavior for existing bookings. Adding seats and
+booking cancellation are still pending.
 
 Latest verification on 13 December 2026 covered 102 passing backend tests,
 including four My Bookings tests and one booking-then-delete integration test.
@@ -237,6 +236,11 @@ visible "Event deleted" label remains pending frontend work. This deletion
 policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
+
+The developer aligned the booking creation route with the assessment. Codex
+updated the remaining tests to use `/book` and confirmed the success case
+returned 404 against the previous route configuration (`0ada13e`). All 102
+backend tests passed with the route change.
 
 Codex wrote the first `GET /api/bookings/me` test. It gives two users bookings
 for the same event and expects the signed-in user to see only their own booking.
