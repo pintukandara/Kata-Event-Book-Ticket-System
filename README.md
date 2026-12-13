@@ -9,8 +9,9 @@ event search, event deletion, and basic authenticated ticket booking are impleme
 Bookings store a server-calculated total price and survive event deletion with
 a null event relationship. Signed-in users can list and cancel their own
 bookings. Admins can add seats through a dedicated endpoint. The React frontend
-supports sign-in, sign-out, and the upcoming-events dashboard. Registration,
-event search, and booking screens are pending.
+has a landing page, registration, sign-in, sign-out, and the upcoming-events
+dashboard. Staff users can create and edit events, add seats, and delete events. Event search and
+booking screens are pending.
 
 ## Backend setup
 
@@ -42,16 +43,25 @@ npm ci
 npm run dev
 ```
 
-Open the URL that Vite prints, usually `http://localhost:5173`, and sign in
-with a Django username and password. The Vite development server forwards
-`/api` requests to Django. The form sends `POST /api/auth/login` and keeps the
-access token in memory until sign-out or a page reload.
+Open the URL that Vite prints, usually `http://localhost:5173`. Choose
+**Create account** to register with a username, email, and password, or choose
+**Sign in** if you already have an account. Successful registration returns
+you to sign-in with your username filled in. Vite forwards `/api` requests
+to Django. The frontend keeps the access token in memory until sign-out or
+a page reload.
 
-From `frontend`, run `npm test` for the sign-in and events tests, `npm run lint` to check
-the source, and `npm run build` to create the production bundle in `dist/`.
+From `frontend`, run `npm test` for the frontend tests, `npm run lint` to check the
+source, and `npm run build` to create the production bundle in `dist/`.
 Host the production frontend and `/api` on the same origin when serving the bundle.
 
 ## Admin event creation
+
+Sign in with a staff account and choose **Create event** on the upcoming-events
+page. Enter the name, venue, category, local start date and time, ticket price,
+and available seats. On save, the app reloads the event list. Login returns
+`is_staff` from the Django account alongside `access` and `refresh`. The
+frontend uses it to show the create button. Django checks staff permission on
+`POST /api/events`.
 
 `POST /api/events` requires JWT bearer authentication and a user with
 `is_staff=True`. Obtain an access token from `POST /api/auth/login` using
@@ -96,6 +106,11 @@ upcoming event's category, venue, local start time, ticket price, and availabili
 Free events and sold-out events are labeled. The dashboard shows an empty state
 when there are no events and offers Retry when a request fails. An expired session
 returns the user to the sign-in form.
+
+Staff users also see **Edit**, **Add seats**, and **Delete** on each event card.
+Edit opens a prefilled form. Add seats increments availability and displays the
+count returned by Django. Delete asks for confirmation and removes the card
+after Django confirms the deletion.
 
 ## Event search
 
@@ -290,6 +305,21 @@ visible "Event deleted" label remains pending frontend work. This deletion
 policy is a project decision, not an explicit PDF requirement.
 
 ## My AI Usage
+
+Codex wrote five tests for the admin controls on event cards and connected
+Edit, Add seats, and Delete to the existing Django endpoints. Four new cases
+failed while the buttons were missing. The regular-user test passed from the
+start. All 22 frontend tests now pass, along with lint and the production build.
+
+Codex wrote tests for the staff flag in the login response and the admin event
+creation form, then implemented the login field and connected the form to the
+existing endpoint. All 17 frontend tests and 15 focused Django login and
+creation tests passed, along with frontend lint and the production build.
+
+Codex added the landing page and registration form and wrote four frontend
+tests for navigation, account creation and sign-in, duplicate-email validation,
+and pending and failed requests. They failed before the UI was added. All 13
+frontend tests passed, along with lint and the production build.
 
 Codex wrote five frontend tests for the authenticated events request, event
 order and details, loading and empty states, retry, expired sessions, and

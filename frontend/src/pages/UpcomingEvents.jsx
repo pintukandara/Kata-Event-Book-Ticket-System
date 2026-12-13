@@ -1,53 +1,9 @@
 import axios from 'axios'
 import { useEffect, useState } from 'react'
 
-const eventTime = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZoneName: 'short',
-})
+import EventCard from '../components/EventCard.jsx'
 
-function EventCard({ event }) {
-  const seats = event.event_available_seats
-  const seatLabel = seats === 1 ? '1 seat' : `${seats} seats`
-
-  return (
-    <li className="min-w-0">
-      <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-panel/15 bg-paper">
-        <div className="grow px-5 pt-6 pb-5 sm:px-6">
-          <p className="text-sm font-semibold text-action">
-            {event.event_category.charAt(0).toUpperCase() + event.event_category.slice(1)}
-          </p>
-          <h2 className="mt-3 font-display text-3xl leading-tight wrap-anywhere">
-            {event.event_name}
-          </h2>
-          <p className="mt-2 text-base wrap-anywhere text-ink/85">{event.event_venue}</p>
-          <time className="mt-3 block text-sm text-ink/80" dateTime={event.event_date}>
-            {eventTime.format(new Date(event.event_date))}
-          </time>
-        </div>
-        <dl className="grid grid-cols-2 gap-3 border-t border-dashed border-panel/30 bg-page/40 px-5 py-4 text-sm sm:px-6">
-          <div>
-            <dt className="text-ink/75">Ticket price</dt>
-            <dd className="mt-1 font-semibold tabular-nums">
-              {Number(event.event_ticket_price) === 0 ? 'Free' : event.event_ticket_price}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-ink/75">Availability</dt>
-            <dd className="mt-1 font-semibold tabular-nums">{seats === 0 ? 'Sold out' : seatLabel}</dd>
-          </div>
-        </dl>
-      </article>
-    </li>
-  )
-}
-
-function UpcomingEvents({ session, onSignOut, onSessionExpired }) {
+function UpcomingEvents({ session, eventNotice, onCreateEvent, onEditEvent, onEventDeleted, onSignOut, onSessionExpired }) {
   const { accessToken, username } = session
   const [result, setResult] = useState({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -83,6 +39,21 @@ function UpcomingEvents({ session, onSignOut, onSessionExpired }) {
     return () => controller.abort()
   }, [accessToken, attempt, onSessionExpired])
 
+  function handleSeatsAdded(updatedEvent) {
+    setResult(current => current.status === 'ready' ? {
+      ...current,
+      events: current.events.map(event => event.id === updatedEvent.id ? updatedEvent : event),
+    } : current)
+  }
+
+  function handleDeleted(id) {
+    setResult(current => current.status === 'ready' ? {
+      ...current,
+      events: current.events.filter(event => event.id !== id),
+    } : current)
+    onEventDeleted()
+  }
+
   function retry() {
     setResult({ status: 'loading' })
     setAttempt(count => count + 1)
@@ -107,9 +78,15 @@ function UpcomingEvents({ session, onSignOut, onSessionExpired }) {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-14">
-        <h1 id="events-heading" className="font-display text-4xl leading-tight tracking-tight sm:text-6xl">
-          Upcoming events
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 id="events-heading" className="font-display text-4xl leading-tight tracking-tight sm:text-6xl">
+            Upcoming events
+          </h1>
+          {onCreateEvent && (
+            <button className="account-button" onClick={onCreateEvent} type="button">Create event</button>
+          )}
+        </div>
+        {eventNotice && <p aria-live="polite" className="mt-4 text-ink">{eventNotice}</p>}
         <div className="mt-6 sm:mt-8">
           <div aria-live="polite" className="text-ink/85">
             {result.status === 'loading' && 'Loading upcoming events…'}
@@ -129,7 +106,17 @@ function UpcomingEvents({ session, onSignOut, onSessionExpired }) {
           )}
           {result.status === 'ready' && result.events.length > 0 && (
             <ul aria-labelledby="events-heading" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
-              {result.events.map(event => <EventCard key={event.id} event={event} />)}
+              {result.events.map(event => (
+                <EventCard
+                  key={event.id}
+                  accessToken={accessToken}
+                  event={event}
+                  onDeleted={handleDeleted}
+                  onEdit={onEditEvent ? () => onEditEvent(event) : undefined}
+                  onSeatsAdded={handleSeatsAdded}
+                  onSessionExpired={onSessionExpired}
+                />
+              ))}
             </ul>
           )}
         </div>

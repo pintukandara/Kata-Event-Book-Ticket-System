@@ -16,6 +16,11 @@ afterEach(() => {
 
 const credentials = { username: 'alex-guest', password: 'example-password' }
 
+function openSignIn() {
+  render(<App />)
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+}
+
 function enterCredentials() {
   fireEvent.change(screen.getByLabelText('Username'), {
     target: { value: credentials.username },
@@ -29,7 +34,7 @@ test('signs in through the Django login endpoint and can sign out', async () => 
   const post = vi.spyOn(axios, 'post').mockResolvedValueOnce({
     data: { access: 'sample-access-token', refresh: 'sample-refresh-token' },
   })
-  render(<App />)
+  openSignIn()
 
   enterCredentials()
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -49,7 +54,7 @@ test('explains invalid credentials and lets the user retry', async () => {
       status: 401,
     }))
     .mockResolvedValueOnce({ data: { access: 'sample-access-token' } })
-  render(<App />)
+  openSignIn()
 
   enterCredentials()
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -64,7 +69,7 @@ test('explains invalid credentials and lets the user retry', async () => {
 
 test('disables the sign-in button while the request is pending', () => {
   const post = vi.spyOn(axios, 'post').mockReturnValueOnce(new Promise(() => {}))
-  render(<App />)
+  openSignIn()
 
   enterCredentials()
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -77,7 +82,7 @@ test('disables the sign-in button while the request is pending', () => {
 
 test('keeps the sign-in form when the server response has no access token', async () => {
   vi.spyOn(axios, 'post').mockResolvedValueOnce({ data: {} })
-  render(<App />)
+  openSignIn()
 
   enterCredentials()
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -111,7 +116,7 @@ const events = [
 
 function signInForEvents() {
   vi.spyOn(axios, 'post').mockResolvedValueOnce({ data: { access: 'sample-access-token' } })
-  render(<App />)
+  openSignIn()
   enterCredentials()
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
