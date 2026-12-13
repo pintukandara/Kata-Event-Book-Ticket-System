@@ -1,6 +1,6 @@
 from django.utils import timezone
 from .models import Booking, Event
-from .serializers import EventSerializer,BookingSerializer
+from .serializers import BookingSerializer, EventSerializer, MyBookingSerializer
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
@@ -82,3 +82,14 @@ class BookingView(APIView):
         )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+
+class MyBookingsView(ListAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = MyBookingSerializer
+
+    def get_queryset(self):
+        return (
+            Booking.objects.filter(user=self.request.user)
+            .select_related("event")
+            .order_by("-booking_date", "-pk")
+        )

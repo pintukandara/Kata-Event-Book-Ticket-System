@@ -63,3 +63,19 @@ class BookingSerializer(serializers.ModelSerializer):
                 validated_data["tickets"] * validated_data["event"].event_ticket_price
             )
             return Booking.objects.create(**validated_data)
+
+
+class BookingEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
+        fields = ("id", "event_name", "event_date")
+        read_only_fields = fields
+
+
+class MyBookingSerializer(serializers.ModelSerializer):
+    event = BookingEventSerializer(read_only=True, allow_null=True)
+
+    class Meta:
+        model = Booking
+        fields = ("id", "tickets", "total_price", "booking_date", "booking_status", "event")
+        read_only_fields = fields

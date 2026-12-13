@@ -7,8 +7,8 @@
 Registration, JWT login, admin event creation/update, upcoming-event listing,
 event search, event deletion, and basic authenticated ticket booking are implemented.
 Bookings store a server-calculated total price and survive event deletion with
-a null event relationship. Cancellation, adding seats, my bookings, and the
-React frontend remain pending.
+a null event relationship. Signed-in users can list their own bookings.
+Cancellation, adding seats, and the React frontend remain pending.
 
 ## Backend setup
 
@@ -135,8 +135,8 @@ the pending bookings UI. This is an agreed application policy; the assessment
 does not specify deletion behavior for existing bookings. The /book route
 alignment and remaining booking endpoints are still pending.
 
-Latest verification on 13 December 2026: all 98 backend tests pass, including 21
-booking cases, six deletion cases, and one booking-then-delete integration test.
+Latest verification on 13 December 2026 covered 102 passing backend tests,
+including four My Bookings tests and one booking-then-delete integration test.
 The integration test passed on its first run after the developer changed the
 relationship; it is a coverage improvement, with no fabricated RED phase. The DELETE handler was restored after Git
 history showed that booking commit a48b3fb had removed the implementation from
@@ -148,6 +148,17 @@ the current local database. Run `python manage.py migrate` on other checkouts. R
 python -m pytest booking/tests/test_booking_for_events.py -v
 python -m pytest -q
 ```
+
+## My Bookings
+
+`GET /api/bookings/me` requires a JWT access token and returns a JSON array
+of the signed-in user's bookings in descending booking date and ID order.
+Each entry includes `id`, `tickets`, `total_price`, `booking_date`,
+`booking_status`, and `event`. An existing event includes `id`, `event_name`,
+and `event_date`. A deleted event appears as `event: null`.
+
+A user with no bookings receives `200` and `[]`. Requests without credentials
+receive `401`.
 
 ## Verification
 
@@ -229,7 +240,10 @@ policy is a project decision, not an explicit PDF requirement.
 
 Codex wrote the first `GET /api/bookings/me` test. It gives two users bookings
 for the same event and expects the signed-in user to see only their own booking.
-The test is RED because the route returns 404. The existing 98 tests pass.
+The RED test returned 404 (`c61128d`). Codex added the authenticated list
+view, route, and response serializer. The ownership test passed, and Codex
+added coverage for deleted events, sorting, empty results, and anonymous
+access. All 102 backend tests pass.
 
 The developer changed Booking.event to nullable SET_NULL and generated/applied
 migration 0008. Codex completed the developer-prepared deletion-history test,
