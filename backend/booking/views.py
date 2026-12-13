@@ -1,3 +1,5 @@
+from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from .models import Booking, Event
 from .serializers import BookingSerializer, EventSerializer, MyBookingSerializer
@@ -5,6 +7,7 @@ from rest_framework.views import APIView
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
 from django_filters.rest_framework import DjangoFilterBackend
 from .filters import EventFilter
@@ -93,3 +96,35 @@ class MyBookingsView(ListAPIView):
             .select_related("event")
             .order_by("-booking_date", "-pk")
         )
+
+
+class CancelBookingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        bookings = Booking.objects.filter(user=request.user)
+        booking = get_object_or_404(bookings, pk=pk)
+        if booking.event_id is None:
+            raise ValidationError({"detail": "This event has been deleted."})
+
+        with transaction.atomic():
+            # Only the request that changes the status can restore the seats.
+            cancelled = bookings.filter(
+                pk=booking.pk,
+                event_id=booking.event_id,
+                booking_status=Booking.BookingStatus.CONFIRM,
+            ).update(booking_status=Booking.BookingStatus.CANCELLED)
+            if not cancelled:
+                raise ValidationError({"detail": "This booking can no longer be cancelled."})
+
+            restored = Event.objects.filter(
+                pk=booking.event_id,
+                event_date__gt=timezone.now(),
+            ).update(event_available_seats=F("event_available_seats") + booking.tickets)
+            if not restored:
+                raise ValidationError({"detail": "This event has already started or been deleted."})
+
+            booking.booking_status = Booking.BookingStatus.CANCELLED
+            data = MyBookingSerializer(booking).data
+
+        return Response(data, status=status.HTTP_200_OK)

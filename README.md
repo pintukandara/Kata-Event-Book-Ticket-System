@@ -7,8 +7,8 @@
 Registration, JWT login, admin event creation/update, upcoming-event listing,
 event search, event deletion, and basic authenticated ticket booking are implemented.
 Bookings store a server-calculated total price and survive event deletion with
-a null event relationship. Signed-in users can list their own bookings.
-Cancellation, adding seats, and the React frontend remain pending.
+a null event relationship. Signed-in users can list and cancel their own
+bookings. Adding seats and the React frontend remain pending.
 
 ## Backend setup
 
@@ -131,11 +131,11 @@ Bookings survive event deletion through a nullable SET_NULL event relationship
 user, tickets, total price, booking date, and status are preserved. The original
 event name and venue are not snapshotted. Displaying "Event deleted" belongs in
 the pending bookings UI. This is an agreed application policy; the assessment
-does not specify deletion behavior for existing bookings. Adding seats and
-booking cancellation are still pending.
+does not specify deletion behavior for existing bookings. The dedicated
+add-seats endpoint is still pending.
 
-Latest verification on 13 December 2026 covered 102 passing backend tests,
-including four My Bookings tests and one booking-then-delete integration test.
+Latest verification on 13 December 2026 covered 111 passing backend tests,
+including nine cancellation tests.
 The integration test passed on its first run after the developer changed the
 relationship; it is a coverage improvement, with no fabricated RED phase. The DELETE handler was restored after Git
 history showed that booking commit a48b3fb had removed the implementation from
@@ -158,6 +158,19 @@ and `event_date`. A deleted event appears as `event: null`.
 
 A user with no bookings receives `200` and `[]`. Requests without credentials
 receive `401`.
+
+## Cancel a booking
+
+`POST /api/bookings/<id>/cancel` requires the booking owner's JWT access
+token and no request body. Before the event starts, cancellation returns
+`200` with the updated booking in the same format as My Bookings. The status
+becomes `Cancelled`, exactly the booked number of seats are returned, and
+the stored total price is preserved.
+
+A missing booking or a booking owned by someone else returns `404`. Anonymous
+requests return `401`. Repeat cancellations, and cancellations for events
+that have started or been deleted, return `400` without changing seats or
+booking status. The status change and seat restoration share a transaction.
 
 ## Verification
 
@@ -238,8 +251,11 @@ policy is a project decision, not an explicit PDF requirement.
 ## My AI Usage
 
 Codex wrote nine cancellation tests covering seat restoration, ownership,
-repeat requests, event start time, and deleted events. The tests fail in RED
-because `POST /api/bookings/<id>/cancel` has yet to be registered.
+repeat requests, event start time, and deleted events. The tests failed on
+the missing route in RED (`c23a0cd`). Codex added the route and transactional
+cancellation view. All 111 backend tests pass. A separate check against a
+temporary SQLite database verified that two overlapping requests restore
+seats only once.
 
 The developer aligned the booking creation route with the assessment. Codex
 updated the remaining tests to use `/book` and confirmed the success case
