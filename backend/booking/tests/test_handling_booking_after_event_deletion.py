@@ -26,7 +26,7 @@ def test_deleting_event_preserves_booking():
 
     client.force_authenticate(user=user)
     booking_response = client.post(
-        f"/api/events/{event.pk}/booking", {"tickets": 2}, format="json"
+        f"/api/events/{event.pk}/book", {"tickets": 2}, format="json"
     )
     assert booking_response.status_code == 201, booking_response.data
     booking = Booking.objects.get(pk=booking_response.data["id"])

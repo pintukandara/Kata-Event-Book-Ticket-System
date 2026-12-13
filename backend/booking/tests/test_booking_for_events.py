@@ -36,10 +36,10 @@ def test_booking_for_event(booking_setup):
     before = timezone.now()
 
     response = client.post(
-        f"/api/events/{event.pk}/booking", {"tickets": 2}, format="json"
+        f"/api/events/{event.pk}/book", {"tickets": 2}, format="json"
     )
 
-    assert response.status_code == 201, response.data
+    assert response.status_code == 201
     booking = Booking.objects.get()
     assert booking.user == user
     assert booking.event == event
@@ -63,7 +63,7 @@ def test_booking_stores_server_calculated_price(booking_setup, price, tickets, e
     event.save(update_fields=["event_ticket_price"])
 
     response = client.post(
-        f"/api/events/{event.pk}/booking",
+        f"/api/events/{event.pk}/book",
         {"tickets": tickets, "total_price": "999.99"},
         format="json",
     )
@@ -86,7 +86,7 @@ def test_invalid_ticket_count_preserves_seats(booking_setup, tickets):
     client, _, event = booking_setup
 
     response = client.post(
-        f"/api/events/{event.pk}/booking", {"tickets": tickets}, format="json"
+        f"/api/events/{event.pk}/book", {"tickets": tickets}, format="json"
     )
 
     assert response.status_code == 400, response.data
@@ -98,7 +98,7 @@ def test_invalid_ticket_count_preserves_seats(booking_setup, tickets):
 
 def test_missing_tickets_is_rejected(booking_setup):
     client, _, event = booking_setup
-    response = client.post(f"/api/events/{event.pk}/booking", {}, format="json")
+    response = client.post(f"/api/events/{event.pk}/book", {}, format="json")
 
     assert response.status_code == 400
     assert "tickets" in response.data
@@ -110,7 +110,7 @@ def test_missing_tickets_is_rejected(booking_setup):
 def test_booking_all_remaining_seats(booking_setup):
     client, _, event = booking_setup
     response = client.post(
-        f"/api/events/{event.pk}/booking", {"tickets": 500}, format="json"
+        f"/api/events/{event.pk}/book", {"tickets": 500}, format="json"
     )
 
     assert response.status_code == 201, response.data
@@ -130,7 +130,7 @@ def test_unavailable_event_is_rejected(booking_setup, started):
     seats_before = event.event_available_seats
 
     response = client.post(
-        f"/api/events/{event.pk}/booking", {"tickets": 1}, format="json"
+        f"/api/events/{event.pk}/book", {"tickets": 1}, format="json"
     )
 
     assert response.status_code == 400, response.data
@@ -147,7 +147,7 @@ def test_event_starting_exactly_now_is_rejected(booking_setup):
 
     with patch("booking.models.timezone.now", return_value=now):
         response = client.post(
-            f"/api/events/{event.pk}/booking", {"tickets": 1}, format="json"
+            f"/api/events/{event.pk}/book", {"tickets": 1}, format="json"
         )
 
     assert response.status_code == 400
@@ -159,7 +159,7 @@ def test_event_starting_exactly_now_is_rejected(booking_setup):
 def test_booking_requires_authentication(booking_setup):
     _, _, event = booking_setup
     response = APIClient().post(
-        f"/api/events/{event.pk}/booking", {"tickets": 2}, format="json"
+        f"/api/events/{event.pk}/book", {"tickets": 2}, format="json"
     )
 
     assert response.status_code == 401
@@ -171,10 +171,11 @@ def test_booking_requires_authentication(booking_setup):
 def test_missing_event_returns_404(booking_setup):
     client, _, event = booking_setup
     response = client.post(
-        f"/api/events/{event.pk + 1}/booking", {"tickets": 2}, format="json"
+        f"/api/events/{event.pk + 1}/book", {"tickets": 2}, format="json"
     )
 
     assert response.status_code == 404
+    assert "detail" in response.json()
     event.refresh_from_db()
     assert event.event_available_seats == 500
     assert not Booking.objects.exists()
@@ -191,7 +192,7 @@ def test_server_sets_booking_identity_time_and_status(booking_setup):
     before = timezone.now()
 
     response = client.post(
-        f"/api/events/{event.pk}/booking",
+        f"/api/events/{event.pk}/book",
         {"tickets": 2, "user": other_user.pk, "event": other_event.pk,
          "booking_date": "2000-01-01T00:00:00Z", "booking_status": "Cancelled"},
         format="json",
@@ -215,7 +216,7 @@ def test_booking_failure_rolls_back_seat_change(booking_setup):
     with patch("booking.serializers.Booking.objects.create", side_effect=RuntimeError("test failure")):
         with pytest.raises(RuntimeError, match="test failure"):
             client.post(
-                f"/api/events/{event.pk}/booking", {"tickets": 2}, format="json"
+                f"/api/events/{event.pk}/book", {"tickets": 2}, format="json"
             )
 
     event.refresh_from_db()
