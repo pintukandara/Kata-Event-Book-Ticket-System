@@ -6,7 +6,7 @@
 
 Registration, JWT login, admin event creation/update, upcoming-event listing,
 event search, event deletion, and basic authenticated ticket booking are implemented.
-Booking total-price storage, retained history after event deletion, cancellation,
+Bookings store a server-calculated total price. Retained history after event deletion, cancellation,
 adding seats, and the React frontend remain pending.
 
 ## Backend setup
@@ -103,7 +103,7 @@ Example (choose dates relevant to the stored events):
 `POST /api/events/<id>/booking` requires authentication. Send `{"tickets": 2}`.
 The current route ends in `/booking`; alignment with the assessment's `/book`
 route remains pending. Success returns 201 with `id`, `tickets`, `user`, `event`,
-`booking_date`, and `booking_status`. User and event are database IDs. The server
+`booking_date`, `booking_status`, and `total_price`. User and event are database IDs. The server
 sets the user from authentication, the event from the URL, the current booking
 time, and the existing model's confirmed status value, `Confirm`. Submitted values
 for these read-only fields are ignored.
@@ -120,15 +120,20 @@ back the seat change. This avoids relying on SQLite's unsupported row locking.
 Tests cover availability changing between validation and saving; no threaded
 concurrency or database lock-retry behavior is claimed.
 
-This fixes the serializer crash and persistence flow, but booking is not yet
-assessment-complete: the model still lacks stored total price, and its event
-foreign key still cascades deletion instead of retaining history.
+The server stores `total_price = tickets * event_ticket_price` using decimal
+arithmetic and ignores client-supplied totals. Later event price changes do not
+change existing booking totals. Migration `0007_booking_total_price` adds this
+field; run `python manage.py migrate` on other checkouts. Its default of zero
+applies to any older bookings and cannot reconstruct their original prices.
 
-Latest verification on 13 December 2026: all 95 backend tests pass, including 19
+Booking is not yet assessment-complete: its event foreign key still cascades
+deletion instead of retaining history, and /book route alignment is pending.
+
+Latest verification on 13 December 2026: all 97 backend tests pass, including 21
 booking cases and six deletion cases. The DELETE handler was restored after Git
 history showed that booking commit a48b3fb had removed the implementation from
-6923c22. Django system checks and migration consistency checks pass; no migration
-is required for this fix. Reproduce with:
+6923c22. Django system checks and migration consistency checks pass. Migration
+`0007_booking_total_price` is already applied in the current local database. Reproduce with:
 
 ```bash
 python -m pytest booking/tests/test_booking_for_events.py -v
@@ -210,6 +215,15 @@ relationship and retain event details before claiming history preservation. The
 DELETE handler has been restored and all six existing deletion tests pass.
 
 ## My AI Usage
+
+The developer added the booking `total_price` model field, migration, and price
+calculation. Codex reproduced the keyword mismatch (`booking_total_price` versus
+`total_price`), strengthened the price assertions, and added two decimal/free
+event cases checking ignored client totals and preservation after event price
+changes. Five booking cases failed with TypeError before the key was corrected;
+all 21 booking cases and all 97 backend tests then passed. The genuine RED
+commit is `d09326b`. Codex updated the docs and refreshed the native session
+snapshot with permitted redactions; final and earlier histories remain pending.
 
 Codex reproduced the booking serializer error, explained variable assignment and
 serializer context, then implemented the explicitly delegated fix. Codex expanded

@@ -59,5 +59,7 @@ class BookingSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     "Seats are unavailable or the event has already started."
                 )
-            validated_data['booking_total_price'] = validated_data['tickets']*validated_data['event'].event_ticket_price
+            validated_data["total_price"] = (
+                validated_data["tickets"] * validated_data["event"].event_ticket_price
+            )
             return Booking.objects.create(**validated_data)
