@@ -9,7 +9,16 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Event
-        fields = ['id','event_code','event_name','event_venue','event_category','event_date','event_ticket_price','event_date','event_ticket_price','event_available_seats']
+        fields = (
+            "id",
+            "event_code",
+            "event_name",
+            "event_venue",
+            "event_category",
+            "event_date",
+            "event_ticket_price",
+            "event_available_seats",
+        )
         read_only_fields = ["id", "event_code"]
 
     def validate_event_date(self, value):

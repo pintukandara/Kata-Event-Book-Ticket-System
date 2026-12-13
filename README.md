@@ -266,7 +266,9 @@ policy is a project decision, not an explicit PDF requirement.
 Codex wrote 13 tests for admin seat additions. They failed on the missing
 route in RED (`3186f71`). Codex added the endpoint, validation, and atomic
 increment. All 124 backend tests pass. A separate SQLite check verified that
-two overlapping seat additions both contributed to the final count.
+two overlapping seat additions both contributed to the final count. During
+REFACTOR, Codex removed duplicate fields from the shared event serializer
+and verified that its eight fields stayed in the same order. All 124 tests pass.
 
 Codex aligned registration, login, and the event collection routes with the
 assessment paths and updated the affected tests. Four representative tests
